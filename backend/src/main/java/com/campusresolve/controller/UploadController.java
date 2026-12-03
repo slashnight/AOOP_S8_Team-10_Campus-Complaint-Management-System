@@ -19,8 +19,9 @@ import java.util.UUID;
 @RequestMapping("/api/uploads")
 public class UploadController {
 
-    private static final Path UPLOAD_DIR = Paths.get(
-            "D:/Campus- Complaint- Management-System/backend/uploads").toAbsolutePath().normalize();
+    private static final Path UPLOAD_DIR = (Files.isDirectory(Paths.get("backend"))
+            ? Paths.get("backend/uploads")
+            : Paths.get("uploads")).toAbsolutePath().normalize();
 
     @PostMapping
     public ResponseEntity<?> uploadMedia(@RequestParam("files") MultipartFile[] files) throws IOException {

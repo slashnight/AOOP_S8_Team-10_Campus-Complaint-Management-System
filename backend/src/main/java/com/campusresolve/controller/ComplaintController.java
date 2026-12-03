@@ -77,10 +77,7 @@ public class ComplaintController {
             @RequestParam(required = false, defaultValue = "false") boolean mineOnly) {
 
         List<ComplaintTicket> tickets;
-        if (mineOnly || ("STUDENT".equals(auth.role()) && Boolean.TRUE.equals(mineOnly))) {
-            tickets = ticketRepo.findByReporterIdOrderByCreatedAtDesc(auth.userId());
-        } else if ("STUDENT".equals(auth.role()) || "TEACHER".equals(auth.role())) {
-            // Students and Teachers see their own submitted tickets
+        if (mineOnly || "STUDENT".equals(auth.role()) || "TEACHER".equals(auth.role())) {
             tickets = ticketRepo.findByReporterIdOrderByCreatedAtDesc(auth.userId());
         } else if (campusZone != null && !campusZone.isBlank() && !"ALL".equalsIgnoreCase(campusZone)) {
             tickets = ticketRepo.findByCampusZoneOrderByCreatedAtDesc(campusZone.toUpperCase());

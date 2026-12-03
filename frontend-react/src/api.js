@@ -1,6 +1,6 @@
 const API_BASE = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api';
 
-export function getAuthSession() {
+function getAuthSession() {
   try {
     const raw = localStorage.getItem('campusresolve_session');
     return raw ? JSON.parse(raw) : null;
@@ -11,10 +11,6 @@ export function getAuthSession() {
 
 export function setAuthSession(session) {
   localStorage.setItem('campusresolve_session', JSON.stringify(session));
-}
-
-export function clearAuthSession() {
-  localStorage.removeItem('campusresolve_session');
 }
 
 export async function apiRequest(path, options = {}) {
@@ -45,21 +41,4 @@ export async function apiRequest(path, options = {}) {
     throw new Error(message);
   }
   return data;
-}
-
-export async function downloadCsvExport() {
-  const session = getAuthSession();
-  const res = await fetch(`${API_BASE}/complaints/export/csv`, {
-    headers: session?.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {},
-  });
-  if (!res.ok) throw new Error('Failed to export CSV');
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'campusresolve-complaints.csv';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
 }

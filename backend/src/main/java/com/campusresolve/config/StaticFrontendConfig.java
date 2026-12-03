@@ -5,6 +5,7 @@ import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
@@ -13,11 +14,15 @@ public class StaticFrontendConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        Path uploadsDir = Paths.get("D:/Campus- Complaint- Management-System/backend/uploads").toAbsolutePath().normalize();
+        Path uploadsDir = (Files.isDirectory(Paths.get("backend"))
+                ? Paths.get("backend/uploads")
+                : Paths.get("uploads")).toAbsolutePath().normalize();
         registry.addResourceHandler("/uploads/**")
                 .addResourceLocations(uploadsDir.toUri().toString());
 
-        Path frontendDir = Paths.get("D:/Campus- Complaint- Management-System/Frontend").toAbsolutePath().normalize();
+        Path frontendDir = (Files.isDirectory(Paths.get("Frontend"))
+                ? Paths.get("Frontend")
+                : Paths.get("../Frontend")).toAbsolutePath().normalize();
         registry.addResourceHandler("/**")
                 .addResourceLocations(frontendDir.toUri().toString());
     }

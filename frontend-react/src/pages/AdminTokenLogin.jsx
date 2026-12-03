@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { apiRequest, setAuthSession } from '../api';
 
 export default function AdminTokenLogin() {
-  const navigate = useNavigate();
   const [tokenSerial, setTokenSerial] = useState('');
   const [tokenPasskey, setTokenPasskey] = useState('');
   const [tokenFileName, setTokenFileName] = useState('');

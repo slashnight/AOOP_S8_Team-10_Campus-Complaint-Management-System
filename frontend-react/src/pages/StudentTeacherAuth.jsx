@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { apiRequest, setAuthSession } from '../api';
 
 export default function StudentTeacherAuth({ role }) {
   const isStudent = role === 'STUDENT';
-  const navigate = useNavigate();
   const savedIdentifier = localStorage.getItem(`campusresolve_last_id_${role}`) || '';
 
   const [mode, setMode] = useState(savedIdentifier ? 'login' : 'register'); // 'login' | 'register'

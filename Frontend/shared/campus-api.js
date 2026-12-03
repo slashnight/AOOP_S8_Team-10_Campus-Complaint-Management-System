@@ -53,6 +53,19 @@
     return data;
   }
 
+  async function downloadCsvReport(filename, accessToken) {
+    const res = await fetch(API_BASE + '/complaints/export/csv', {
+      headers: { Authorization: 'Bearer ' + accessToken },
+    });
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function uploadMediaFiles(files) {
     if (!files || files.length === 0) return [];
     const formData = new FormData();
@@ -861,7 +874,7 @@
       updateStudentNotificationDrawer(tickets);
       checkAndNotifyResolvedTickets(user, tickets, 'crStudentTicketMap');
 
-      const tbody = document.getElementById('tracker-tickets-tbody') || document.getElementById('student-tickets-tbody');
+      const tbody = document.getElementById('tracker-tickets-tbody');
       if (!tbody) return;
 
       if (tickets.length === 0) {
@@ -1453,18 +1466,7 @@
 
     const csvBtn = document.getElementById('download-complaints-csv-btn');
     if (csvBtn) {
-      csvBtn.onclick = async () => {
-        const res = await fetch(API_BASE + '/complaints/export/csv', {
-          headers: { Authorization: 'Bearer ' + session.accessToken },
-        });
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'campusresolve-complaints.csv';
-        a.click();
-        URL.revokeObjectURL(url);
-      };
+      csvBtn.onclick = () => downloadCsvReport('campusresolve-complaints.csv', session.accessToken);
     }
 
     syncBackendTicketsIntoComplaintBoard();
@@ -1695,18 +1697,7 @@
     if (path.includes('Admin-Dashboard.html')) {
       const exportBtn = document.getElementById('btn-export-csv');
       if (exportBtn) {
-        exportBtn.onclick = async () => {
-          const res = await fetch(API_BASE + '/complaints/export/csv', {
-            headers: { Authorization: 'Bearer ' + session.accessToken },
-          });
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'campusresolve-admin-export.csv';
-          a.click();
-          URL.revokeObjectURL(url);
-        };
+        exportBtn.onclick = () => downloadCsvReport('campusresolve-admin-export.csv', session.accessToken);
       }
     }
   }
