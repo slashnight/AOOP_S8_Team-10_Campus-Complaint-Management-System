@@ -1,19 +1,28 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import path from 'path'
 
-export default defineConfig({
-  plugins: [react()],
-  publicDir: '../Frontend',
-  server: {
-    port: 5173,
-    proxy: {
-      '/api': {
-        target: 'http://localhost:8080',
-        changeOrigin: true
-      },
-      '/uploads': {
-        target: 'http://localhost:8080',
-        changeOrigin: true
+export default defineConfig(({ mode }) => {
+  const rootDir = path.resolve(__dirname, '..')
+  const env = loadEnv(mode, rootDir, '')
+  const backendUrl = env.VITE_BACKEND_URL || 'http://localhost:8080'
+  const vitePort = Number(env.VITE_PORT) || 5173
+
+  return {
+    plugins: [react()],
+    envDir: '..',
+    publicDir: '../Frontend',
+    server: {
+      port: vitePort,
+      proxy: {
+        '/api': {
+          target: backendUrl,
+          changeOrigin: true
+        },
+        '/uploads': {
+          target: backendUrl,
+          changeOrigin: true
+        }
       }
     }
   }
