@@ -1,0 +1,12 @@
+{
+  "name": "campus-complaint-management-system",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "install:all": "npm --prefix frontend-react install",
+    "dev": "npm --prefix frontend-react run dev",
+    "start": "npm --prefix frontend-react run start",
+    "build": "npm --prefix frontend-react run build",
+    "backend": "cd backend && mvnw.cmd spring-boot:run"
+  }
+}

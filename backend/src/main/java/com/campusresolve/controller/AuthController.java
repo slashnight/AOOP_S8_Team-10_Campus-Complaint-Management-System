@@ -1,0 +1,416 @@
+package com.campusresolve.controller;
+
+import com.campusresolve.dto.AuthDtos.*;
+import com.campusresolve.entity.AdminPhysicalToken;
+import com.campusresolve.entity.Role;
+import com.campusresolve.entity.UserAccount;
+import com.campusresolve.repository.AdminPhysicalTokenRepository;
+import com.campusresolve.repository.UserAccountRepository;
+import com.campusresolve.security.CredentialCryptoService;
+import com.campusresolve.security.JwtService;
+import com.campusresolve.service.TotpMfaService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Claims;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    private final UserAccountRepository userRepo;
+    private final AdminPhysicalTokenRepository tokenRepo;
+    private final PasswordEncoder passwordEncoder;
+    private final TotpMfaService totpService;
+    private final JwtService jwtService;
+    private final CredentialCryptoService cryptoService;
+    private final ObjectMapper objectMapper;
+    private final String reservedStaffEmailSha256;
+
+    public AuthController(UserAccountRepository userRepo,
+                          AdminPhysicalTokenRepository tokenRepo,
+                          PasswordEncoder passwordEncoder,
+                          TotpMfaService totpService,
+                          JwtService jwtService,
+                          CredentialCryptoService cryptoService,
+                          ObjectMapper objectMapper,
+                          @Value("${app.complaint.staff.email-sha256:}") String reservedStaffEmailSha256) {
+        this.userRepo = userRepo;
+        this.tokenRepo = tokenRepo;
+        this.passwordEncoder = passwordEncoder;
+        this.totpService = totpService;
+        this.jwtService = jwtService;
+        this.cryptoService = cryptoService;
+        this.objectMapper = objectMapper;
+        this.reservedStaffEmailSha256 = reservedStaffEmailSha256;
+    }
+
+    /**
+     * Exposes RSA-2048 OAEP (SHA-256) SPKI public key so browsers encrypt sensitive login credentials in transit.
+     */
+    @GetMapping("/public-key")
+    public ResponseEntity<?> getTransportPublicKey() {
+        return ResponseEntity.ok(Map.of(
+                "publicKey", cryptoService.getPublicKeySpkiBase64(),
+                "algorithm", "RSA-OAEP-256"
+        ));
+    }
+
+    /**
+     * Student & Teacher Registration ONLY.
+     * Collects and permanently stores Name, Roll Number, Branch, Department,
+     * College Mail, Phone Number, Password, Role, and MFA Secret so the user
+     * can log in using the same credentials anytime later.
+     */
+    @PostMapping("/register")
+    @Transactional
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest req) {
+        Role targetRole;
+        try {
+            targetRole = Role.valueOf(req.role().trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid role specified."));
+        }
+
+        if (targetRole != Role.STUDENT && targetRole != Role.TEACHER) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Self-registration is strictly restricted to Students and Teachers."));
+        }
+
+        if (!req.password().equals(req.confirmPassword())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Password and Confirm Password do not match."));
+        }
+
+        if (req.password().length() < 6) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Password must be at least 6 characters."));
+        }
+
+        String normalizedEmail = req.collegeEmail().trim().toLowerCase();
+        String normalizedRoll = req.rollNumber().trim().toUpperCase();
+
+        if (reservedStaffEmailSha256 != null && !reservedStaffEmailSha256.isBlank()
+                && cryptoService.sha256Hex(normalizedEmail).equalsIgnoreCase(reservedStaffEmailSha256)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "This email is reserved and cannot be used for self-registration."));
+        }
+
+        Optional<UserAccount> existingByEmail = userRepo.findByCollegeEmailIgnoreCase(normalizedEmail);
+        Optional<UserAccount> existingByRoll = userRepo.findByRollNumberIgnoreCaseAndRole(normalizedRoll, targetRole);
+
+        UserAccount user;
+        if (existingByEmail.isPresent()) {
+            UserAccount found = existingByEmail.get();
+            if (found.isMfaEnabled()) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("error", "This College Mail is already registered. Please switch to Login to sign in."));
+            }
+            if (existingByRoll.isPresent() && !existingByRoll.get().getId().equals(found.getId())) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("error", "An account with this Roll Number / ID already exists."));
+            }
+            user = found;
+        } else if (existingByRoll.isPresent()) {
+            UserAccount found = existingByRoll.get();
+            if (found.isMfaEnabled()) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("error", "This Roll Number / ID is already registered. Please switch to Login to sign in."));
+            }
+            user = found;
+        } else {
+            user = new UserAccount();
+        }
+
+        // Always generate a fresh secret when registering an unverified account so a clean QR code is issued
+        String secret = totpService.generateSecret();
+
+        user.setName(req.name().trim());
+        user.setRollNumber(normalizedRoll);
+        user.setBranch(req.branch().trim());
+        user.setDepartment(req.department().trim());
+        user.setCollegeEmail(normalizedEmail);
+        user.setPhoneNumber(req.phoneNumber().trim());
+        user.setPasswordHash(passwordEncoder.encode(req.password()));
+        user.setRole(targetRole);
+        user.setMfaSecret(secret);
+        user.setMfaEnabled(false);
+        user.setActive(true);
+
+        UserAccount saved = userRepo.saveAndFlush(user);
+
+        String otpauthUri = totpService.buildOtpAuthUri(saved.getCollegeEmail(), targetRole.name(), secret);
+        String qrCodeDataUrl = totpService.generateQrCodeDataUrl(otpauthUri);
+        String pendingToken = jwtService.generateMfaPendingToken(saved.getId(), saved.getCollegeEmail(), targetRole.name());
+
+        return ResponseEntity.ok(new MfaChallengeResponse(
+                true,
+                true,
+                pendingToken,
+                qrCodeDataUrl,
+                secret,
+                otpauthUri,
+                "Details saved! Scan the QR code with Google or Microsoft Authenticator and enter the 6-digit code to complete activation."
+        ));
+    }
+
+    /**
+     * Student & Teacher Login -> verifies stored credentials (College Mail, Roll Number, or Phone Number + Password)
+     * and triggers MFA code verification so returning users can log in anytime.
+     */
+    @PostMapping("/login")
+    @Transactional
+    public ResponseEntity<?> loginStudentOrTeacher(@Valid @RequestBody StudentTeacherLoginRequest req) {
+        Role targetRole;
+        try {
+            targetRole = Role.valueOf(req.role().trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid role."));
+        }
+
+        if (targetRole != Role.STUDENT && targetRole != Role.TEACHER) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Use the dedicated portal for Complaint Staff or Admin."));
+        }
+
+        String id = req.identifier().trim();
+        Optional<UserAccount> userOpt = userRepo.findByCollegeEmailIgnoreCase(id);
+        if (userOpt.isEmpty()) {
+            userOpt = userRepo.findByRollNumberIgnoreCaseAndRole(id, targetRole);
+        }
+        if (userOpt.isEmpty()) {
+            userOpt = userRepo.findByPhoneNumberAndRole(id, targetRole);
+        }
+
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "No registered account found for '" + id + "'. Please register first."));
+        }
+
+        UserAccount user = userOpt.get();
+        if (user.getRole() != targetRole) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "This account is registered under the " + user.getRole().name() + " portal."));
+        }
+
+        if (!passwordEncoder.matches(req.password(), user.getPasswordHash())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Incorrect password. Please try again."));
+        }
+
+        if (user.getMfaSecret() == null || user.getMfaSecret().isBlank()) {
+            user.setMfaSecret(totpService.generateSecret());
+            userRepo.saveAndFlush(user);
+        }
+
+        String otpauthUri = totpService.buildOtpAuthUri(user.getCollegeEmail(), user.getRole().name(), user.getMfaSecret());
+        String qrCodeDataUrl = totpService.generateQrCodeDataUrl(otpauthUri);
+        String pendingToken = jwtService.generateMfaPendingToken(user.getId(), user.getCollegeEmail(), user.getRole().name());
+
+        if (!user.isMfaEnabled()) {
+            return ResponseEntity.ok(new MfaChallengeResponse(
+                    true,
+                    true,
+                    pendingToken,
+                    qrCodeDataUrl,
+                    user.getMfaSecret(),
+                    otpauthUri,
+                    "Complete MFA setup by scanning the QR code and entering your 6-digit authenticator code."
+            ));
+        }
+
+        return ResponseEntity.ok(new MfaChallengeResponse(
+                true,
+                false,
+                pendingToken,
+                qrCodeDataUrl,
+                user.getMfaSecret(),
+                otpauthUri,
+                "Welcome back, " + user.getName() + "! Enter the 6-digit MFA code from your Authenticator app."
+        ));
+    }
+
+    /**
+     * Verifies 6-digit TOTP MFA code, marks account verified, and returns JWT + stored user profile.
+     */
+    @PostMapping("/mfa/verify")
+    @Transactional
+    public ResponseEntity<?> verifyMfa(@Valid @RequestBody MfaVerifyRequest req) {
+        Claims claims;
+        try {
+            claims = jwtService.parseToken(req.pendingToken());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "MFA session expired. Please sign in again."));
+        }
+
+        if (!"MFA_PENDING".equals(claims.get("tokenType", String.class))) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid MFA token."));
+        }
+
+        Number uidNum = claims.get("uid", Number.class);
+        if (uidNum == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Invalid user claim."));
+        }
+        Optional<UserAccount> userOpt = userRepo.findById(uidNum.longValue());
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "User not found."));
+        }
+
+        UserAccount user = userOpt.get();
+        if (!totpService.verifyCode(user.getMfaSecret(), req.code().trim())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Invalid 6-digit MFA verification code. Please check your Authenticator app."));
+        }
+
+        if (!user.isMfaEnabled()) {
+            user.setMfaEnabled(true);
+            user = userRepo.saveAndFlush(user);
+        }
+
+        String accessToken = jwtService.generateAccessToken(
+                user.getId(), user.getCollegeEmail(), user.getRole().name(), user.getRollNumber());
+
+        return ResponseEntity.ok(new AuthSuccessResponse(
+                accessToken,
+                toSummary(user),
+                "MFA verified. Welcome to CampusResolve, " + user.getName() + "!"
+        ));
+    }
+
+    /**
+     * Complaint Folder Login ONLY (NO Registration).
+     * Supports RSA-2048 OAEP encrypted envelopes in transit and verifies against
+     * AES-256-GCM + BCrypt-12 encrypted credentials at rest in constant time.
+     */
+    @PostMapping("/complaint/login")
+    public ResponseEntity<?> loginComplaintStaff(@RequestBody ComplaintStaffLoginRequest req) {
+        String idNo;
+        String email;
+        String password;
+
+        if (req.encryptedPayload() != null && !req.encryptedPayload().isBlank()) {
+            try {
+                String json = cryptoService.decryptRsaOaepPayload(req.encryptedPayload().trim());
+                JsonNode node = objectMapper.readTree(json);
+                if (node.hasNonNull("ts")) {
+                    long ts = node.get("ts").asLong(0L);
+                    if (Math.abs(System.currentTimeMillis() - ts) > 600_000L) {
+                        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                                .body(Map.of("error", "Encrypted login token expired. Please try again."));
+                    }
+                }
+                idNo = node.path("idNo").asText("");
+                email = node.path("email").asText("");
+                password = node.path("password").asText("");
+            } catch (Exception e) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("error", "Invalid encrypted credential payload."));
+            }
+        } else {
+            idNo = req.idNo() != null ? req.idNo() : "";
+            email = req.email() != null ? req.email() : "";
+            password = req.password() != null ? req.password() : "";
+        }
+
+        if (idNo.isBlank() || email.isBlank() || password.isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "ID No, Email, and Password are all required."));
+        }
+
+        List<UserAccount> staffAccounts = userRepo.findByRole(Role.COMPLAINT_STAFF);
+        UserAccount matchedStaff = null;
+
+        for (UserAccount candidate : staffAccounts) {
+            if (!candidate.isActive()) continue;
+            String candidateId = cryptoService.decryptAtRest(candidate.getRollNumber());
+            String candidateEmail = cryptoService.decryptAtRest(candidate.getCollegeEmail());
+
+            boolean idMatch = cryptoService.constantTimeEqualsIgnoreCase(idNo, candidateId);
+            boolean emailMatch = cryptoService.constantTimeEqualsIgnoreCase(email, candidateEmail);
+            boolean passMatch = passwordEncoder.matches(password, candidate.getPasswordHash());
+
+            if (idMatch && emailMatch && passMatch) {
+                matchedStaff = candidate;
+            }
+        }
+
+        if (matchedStaff == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Invalid Complaint Staff ID No, Email, or Password."));
+        }
+
+        String accessToken = jwtService.generateAccessToken(
+                matchedStaff.getId(), "staff-" + matchedStaff.getId(), matchedStaff.getRole().name(), "STAFF-ENCRYPTED");
+
+        return ResponseEntity.ok(new AuthSuccessResponse(
+                accessToken,
+                toSummary(matchedStaff),
+                "Technician / Complaint Staff authenticated."
+        ));
+    }
+
+    /**
+     * Admin Portal Login via Physical Token Pass ONLY.
+     */
+    @PostMapping("/admin/token-login")
+    @Transactional
+    public ResponseEntity<?> loginAdminWithPhysicalToken(@Valid @RequestBody AdminTokenLoginRequest req) {
+        Optional<AdminPhysicalToken> tokenOpt = tokenRepo.findByTokenSerialIgnoreCaseAndActiveTrue(req.tokenSerial().trim());
+        if (tokenOpt.isEmpty() || !passwordEncoder.matches(req.tokenPasskey().trim(), tokenOpt.get().getTokenPassHash())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Physical Token Pass rejected. Insert or provide a valid authorized hardware token."));
+        }
+
+        AdminPhysicalToken physicalToken = tokenOpt.get();
+        physicalToken.setLastUsedAt(Instant.now());
+        tokenRepo.saveAndFlush(physicalToken);
+
+        UserAccount adminUser = userRepo.findByCollegeEmailIgnoreCase(physicalToken.getAssignedAdminEmail())
+                .orElseGet(() -> {
+                    UserAccount u = new UserAccount();
+                    u.setName(physicalToken.getAssignedAdminName());
+                    u.setRollNumber(physicalToken.getTokenSerial());
+                    u.setCollegeEmail(physicalToken.getAssignedAdminEmail());
+                    u.setDepartment("Central Administration");
+                    u.setBranch("All Campuses");
+                    u.setRole(Role.ADMIN);
+                    u.setPasswordHash(passwordEncoder.encode(req.tokenPasskey()));
+                    u.setMfaEnabled(true);
+                    return userRepo.saveAndFlush(u);
+                });
+
+        String accessToken = jwtService.generateAccessToken(
+                adminUser.getId(), adminUser.getCollegeEmail(), Role.ADMIN.name(), physicalToken.getTokenSerial());
+
+        return ResponseEntity.ok(new AuthSuccessResponse(
+                accessToken,
+                toSummary(adminUser),
+                "Physical Token Pass verified (" + physicalToken.getHardwareLabel() + "). Sovereign Admin access granted."
+        ));
+    }
+
+    private UserSummary toSummary(UserAccount u) {
+        boolean isStaff = u.getRole() == Role.COMPLAINT_STAFF;
+        return new UserSummary(
+                u.getId(),
+                u.getName(),
+                isStaff ? "STAFF-ENCRYPTED" : u.getRollNumber(),
+                u.getBranch(),
+                u.getDepartment(),
+                isStaff ? "encrypted@campusresolve.local" : u.getCollegeEmail(),
+                isStaff ? "ENCRYPTED" : u.getPhoneNumber(),
+                u.getRole().name(),
+                u.isMfaEnabled()
+        );
+    }
+}

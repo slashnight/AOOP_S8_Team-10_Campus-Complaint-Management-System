@@ -1,0 +1,1903 @@
+<!DOCTYPE html><html class="dark" lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_standard" name="shell-type"><title>CampusResolve Master Portal</title><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "secondary-fixed": "#d8e3fb", "tertiary-container": "#00a74b", "on-tertiary": "#003915", "on-primary": "#002e6a", "tertiary": "#4ae176", "on-error-container": "#ffdad6", "surface-dim": "#0b1326", "on-tertiary-fixed-variant": "#005321", "primary-fixed": "#d8e2ff", "on-secondary-fixed-variant": "#3c475a", "outline-variant": "#424754", "background": "#0b1326", "surface-container-lowest": "#060e20", "on-primary-fixed-variant": "#004395", "on-tertiary-container": "#003111", "tertiary-fixed-dim": "#4ae176", "on-surface": "#dae2fd", "on-primary-container": "#00285d", "on-secondary-fixed": "#111c2d", "inverse-on-surface": "#283044", "primary-container": "#4d8eff", "surface-tint": "#adc6ff", "tertiary-fixed": "#6bff8f", "surface-container-highest": "#2d3449", "surface-container-low": "#131b2e", "surface-bright": "#31394d", "inverse-primary": "#005ac2", "secondary": "#bcc7de", "secondary-fixed-dim": "#bcc7de", "on-secondary-container": "#aeb9d0", "on-tertiary-fixed": "#002109", "primary-fixed-dim": "#adc6ff", "surface": "#0b1326", "on-error": "#690005", "on-background": "#dae2fd", "on-surface-variant": "#c2c6d6", "surface-container": "#171f33", "error": "#ffb4ab", "inverse-surface": "#dae2fd", "error-container": "#93000a", "surface-container-high": "#222a3d", "outline": "#8c909f", "surface-variant": "#2d3449", "primary": "#adc6ff", "on-secondary": "#263143", "secondary-container": "#3e495d", "on-primary-fixed": "#001a42" }, "borderRadius": { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" }, "spacing": { "margin": "2rem", "space-xs": "0.25rem", "space-md": "1rem", "gutter": "1.5rem", "space-xl": "2.5rem", "space-lg": "1.5rem", "space-sm": "0.5rem" }, "fontFamily": { "label-md": [ "Inter" ], "body-sm": [ "Inter" ], "headline-sm": [ "Inter" ], "body-md": [ "Inter" ], "body-lg": [ "Inter" ], "label-sm": [ "Inter" ], "headline-lg": [ "Inter" ], "headline-md": [ "Inter" ] }, "fontSize": { "label-md": [ "12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500" } ], "body-sm": [ "13px", { "lineHeight": "18px", "fontWeight": "400" } ], "headline-sm": [ "18px", { "lineHeight": "24px", "fontWeight": "600" } ], "body-md": [ "14px", { "lineHeight": "20px", "fontWeight": "400" } ], "body-lg": [ "16px", { "lineHeight": "24px", "fontWeight": "400" } ], "label-sm": [ "11px", { "lineHeight": "14px", "letterSpacing": "0.05em", "fontWeight": "500" } ], "headline-lg": [ "32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" } ], "headline-md": [ "24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" } ] } } } };</script></head><body class="bg-background font-body-md text-body-md text-on-background min-h-screen"><header class="fixed top-0 left-0 w-full z-40 bg-surface-container/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.25)]"><div class="h-16 w-full px-gutter flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><div class="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-on-primary font-headline-sm text-headline-sm">CR</div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-on-surface leading-tight tracking-tight">CampusResolve</span><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Ops Master</span></div></div><div class="hidden xl:flex items-center gap-space-xs"><span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-surface-container-high text-tertiary font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>All Systems Operational</span><span class="px-2 py-0.5 rounded-lg bg-secondary-container text-on-secondary-container font-label-sm text-label-sm uppercase tracking-wider font-semibold">Super Admin / Creator</span></div></div><div class="flex items-center gap-space-md"><div class="relative hidden sm:flex items-center"><button class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-primary text-[18px]">corporate_fare</span><span class="truncate max-w-[120px]">All Campuses</span><span class="material-symbols-outlined text-on-surface-variant text-[16px]">expand_more</span></button></div><button aria-label="Notifications" class="relative p-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer" id="admin-notification-btn" onclick="toggleNotifications()" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error" id="notification-indicator-badge"></span></button><div class="flex items-center gap-space-sm pl-2"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></div></header><main class="w-full pt-16 bg-background min-h-[calc(100vh-4rem)]"><div class="flex flex-col w-full">
+<!-- Toast Notification Placeholder -->
+<div class="fixed bottom-6 right-6 z-50 flex flex-col gap-space-xs pointer-events-none" id="toast-container"></div>
+<!-- Content Container with strict spatial rhythm -->
+<div class="w-full px-gutter py-space-lg flex flex-col gap-space-xl">
+<!-- Top Row: Executive Operations Header & Controls -->
+<div class="flex flex-col xl:flex-row xl:items-center justify-between gap-space-lg">
+<div class="flex flex-col max-w-3xl">
+<div class="flex items-center gap-space-sm mb-1">
+<span class="px-2 py-0.5 rounded-lg bg-surface-container-high text-primary font-label-sm text-label-sm uppercase tracking-wider font-semibold">Tier 1 Sovereign Clearance</span>
+<span class="text-outline-variant font-label-sm text-label-sm">/</span>
+<span class="text-on-surface-variant font-label-sm text-label-sm">Synchronized 14s ago</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Central Admin Portal — Multi-Campus Operations</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Creator Governance &amp; Unified Ticket Intelligence across North Campus, South Campus, East Tech Hub, and Medical Annex</p>
+</div>
+<!-- Quick Action Controls & Real-Time Sync Bar -->
+<div class="flex flex-wrap items-center gap-space-sm">
+<!-- Campus Selector Dropdown -->
+<div class="relative inline-block">
+<select class="appearance-none bg-surface-container-high text-on-surface font-label-md text-label-md pl-3 pr-8 py-2 rounded-xl focus:outline-none focus:bg-surface-container-highest cursor-pointer shadow-sm" id="quick-campus-filter">
+<option value="ALL">All Campuses (4 Zones)</option>
+<option value="NORTH">North Campus (Main)</option>
+<option value="SOUTH">South Tech Campus</option>
+<option value="EAST">East Innovation Hub</option>
+<option value="DOWNTOWN">Downtown Medical Wing</option>
+</select>
+<span class="material-symbols-outlined text-on-surface-variant pointer-events-none absolute right-2 top-2.5 text-[18px]">expand_more</span>
+</div>
+<!-- Date Range Filter -->
+<div class="relative inline-block">
+<select class="appearance-none bg-surface-container-high text-on-surface font-label-md text-label-md pl-3 pr-8 py-2 rounded-xl focus:outline-none focus:bg-surface-container-highest cursor-pointer shadow-sm">
+<option>All Time / Current Cycle</option>
+<option>Past 24 Hours</option>
+<option>Last 7 Days (Sprint)</option>
+<option>October 2024 (Consolidated)</option>
+<option>Q3 Fiscal Audit Window</option>
+</select>
+<span class="material-symbols-outlined text-on-surface-variant pointer-events-none absolute right-2 top-2.5 text-[18px]">calendar_today</span>
+</div>
+<!-- Live Export Button -->
+<button class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-tertiary-container hover:bg-tertiary hover:text-on-tertiary text-on-tertiary-container font-label-md text-label-md shadow-md transition-all active:scale-95" id="btn-export-csv">
+<span class="material-symbols-outlined text-[18px]">table_view</span>
+<span>Download Excel / CSV (.xlsx)</span>
+</button>
+<!-- Secondary Utility Buttons -->
+<button class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md shadow-sm transition-all" id="btn-audit">
+<span class="material-symbols-outlined text-primary text-[18px]">fact_check</span>
+<span>Generate Audit</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md shadow-sm transition-all" id="btn-sync" title="Force Cloud Resync">
+<span class="material-symbols-outlined text-secondary text-[18px]" id="sync-icon">sync</span>
+<span class="hidden sm:inline">Telemetry</span>
+</button>
+</div>
+</div>
+<!-- Triage KPI Summary Cards (Bento Section) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Metric 1: Logged -->
+<div class="p-space-lg rounded-xl bg-surface-container shadow-md flex flex-col justify-between relative overflow-hidden group">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Total Complaints Logged</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span>
+</div>
+</div>
+<div class="mt-4 flex items-baseline gap-space-sm">
+<span class="font-headline-lg text-headline-lg text-on-surface tracking-tight">1,428</span>
+<span class="font-label-sm text-label-sm text-tertiary flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[14px]">trending_up</span> +14.2%
+          </span>
+</div>
+<div class="mt-2 flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span>Active Across 4 Campuses</span>
+<span class="text-secondary font-medium">99.8% Indexing</span>
+</div>
+</div>
+<!-- Metric 2: In Progress -->
+<div class="p-space-lg rounded-xl bg-surface-container shadow-md flex flex-col justify-between relative overflow-hidden group">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Currently In Progress</span>
+<span class="w-2 h-2 rounded-full bg-primary-container animate-ping"></span>
+</div>
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[20px]">engineering</span>
+</div>
+</div>
+<div class="mt-4 flex items-baseline gap-space-sm">
+<span class="font-headline-lg text-headline-lg text-on-surface tracking-tight">342</span>
+<span class="font-label-sm text-label-sm text-secondary">Active Work Orders</span>
+</div>
+<div class="mt-2 flex items-center gap-3 text-on-surface-variant font-label-sm text-label-sm">
+<span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span> 184 Assigned</span>
+<span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-secondary-fixed"></span> 158 Under Triage</span>
+</div>
+</div>
+<!-- Metric 3: Successfully Resolved -->
+<div class="p-space-lg rounded-xl bg-surface-container shadow-md flex flex-col justify-between relative overflow-hidden group">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Successfully Resolved</span>
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+</div>
+<div class="mt-4 flex items-baseline gap-space-sm">
+<span class="font-headline-lg text-headline-lg text-tertiary tracking-tight">1,038</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container-highest text-tertiary font-semibold">72.7% Rate</span>
+</div>
+<div class="mt-2 flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span>Avg. Turnaround: 4.2h</span>
+<span class="text-tertiary flex items-center gap-0.5"><span class="material-symbols-outlined text-[14px]">verified</span> SLA Target Met</span>
+</div>
+</div>
+<!-- Metric 4: Critical SLA Breaches -->
+<div class="p-space-lg rounded-xl bg-surface-container shadow-md flex flex-col justify-between relative overflow-hidden group">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Urgent &amp; SLA Alerts</span>
+<div class="w-9 h-9 rounded-lg bg-error-container/40 flex items-center justify-center text-error">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">priority_high</span>
+</div>
+</div>
+<div class="mt-4 flex items-baseline gap-space-sm">
+<span class="font-headline-lg text-headline-lg text-error tracking-tight">48</span>
+<span class="font-label-sm text-label-sm text-error/90 font-medium">Elevated Creator Triage</span>
+</div>
+<div class="mt-2 flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span>Requires Intervention</span>
+<button class="text-error hover:underline font-label-sm text-label-sm" id="filter-urgent-quick">Isolate Critical →</button>
+</div>
+</div>
+</div>
+<!-- Multi-Campus Hub Node Distribution Overview -->
+<div class="flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">hub</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Campus Node Telemetry &amp; Resolution Quota</h2>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Live telemetry ping across 4 master nodes</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Node 1: North Campus -->
+<div class="p-space-md rounded-xl bg-surface-container shadow-md flex flex-col justify-between space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary"></span>
+<span class="font-headline-sm text-headline-sm text-on-surface">North Campus (Main)</span>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-lg bg-surface-container-high text-on-surface-variant font-medium">Zone 01</span>
+</div>
+<div class="flex items-baseline justify-between text-body-sm text-body-sm">
+<span class="text-on-surface font-semibold text-headline-sm">512 <span class="text-body-sm text-on-surface-variant font-normal">total</span></span>
+<span class="text-tertiary font-medium">389 Resolved</span>
+</div>
+<!-- Dual Progress Bar -->
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden flex">
+<div class="bg-tertiary h-full transition-all" style="width: 76%;"></div>
+<div class="bg-primary-container h-full transition-all" style="width: 19%;"></div>
+<div class="bg-error h-full transition-all" style="width: 5%;"></div>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span>98 In Progress</span>
+<span class="text-error font-medium">25 Urgent</span>
+</div>
+</div>
+<!-- Node 2: South Tech Campus -->
+<div class="p-space-md rounded-xl bg-surface-container shadow-md flex flex-col justify-between space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary"></span>
+<span class="font-headline-sm text-headline-sm text-on-surface">South Tech Hub</span>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-lg bg-surface-container-high text-on-surface-variant font-medium">Zone 02</span>
+</div>
+<div class="flex items-baseline justify-between text-body-sm text-body-sm">
+<span class="text-on-surface font-semibold text-headline-sm">420 <span class="text-body-sm text-on-surface-variant font-normal">total</span></span>
+<span class="text-tertiary font-medium">315 Resolved</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden flex">
+<div class="bg-tertiary h-full transition-all" style="width: 75%;"></div>
+<div class="bg-primary-container h-full transition-all" style="width: 19.5%;"></div>
+<div class="bg-error h-full transition-all" style="width: 5.5%;"></div>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span>82 In Progress</span>
+<span class="text-error font-medium">23 Urgent</span>
+</div>
+</div>
+<!-- Node 3: East Innovation Hub -->
+<div class="p-space-md rounded-xl bg-surface-container shadow-md flex flex-col justify-between space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary"></span>
+<span class="font-headline-sm text-headline-sm text-on-surface">East Innovation</span>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-lg bg-surface-container-high text-on-surface-variant font-medium">Zone 03</span>
+</div>
+<div class="flex items-baseline justify-between text-body-sm text-body-sm">
+<span class="text-on-surface font-semibold text-headline-sm">296 <span class="text-body-sm text-on-surface-variant font-normal">total</span></span>
+<span class="text-tertiary font-medium">218 Resolved</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden flex">
+<div class="bg-tertiary h-full transition-all" style="width: 73.6%;"></div>
+<div class="bg-primary-container h-full transition-all" style="width: 22.3%;"></div>
+<div class="bg-error h-full transition-all" style="width: 4.1%;"></div>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span>66 In Progress</span>
+<span class="text-error font-medium">12 Urgent</span>
+</div>
+</div>
+<!-- Node 4: Downtown Medical Wing -->
+<div class="p-space-md rounded-xl bg-surface-container shadow-md flex flex-col justify-between space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Downtown Medical</span>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-lg bg-surface-container-high text-on-surface-variant font-medium">Zone 04</span>
+</div>
+<div class="flex items-baseline justify-between text-body-sm text-body-sm">
+<span class="text-on-surface font-semibold text-headline-sm">200 <span class="text-body-sm text-on-surface-variant font-normal">total</span></span>
+<span class="text-tertiary font-medium">116 Resolved</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden flex">
+<div class="bg-tertiary h-full transition-all" style="width: 58%;"></div>
+<div class="bg-primary-container h-full transition-all" style="width: 38%;"></div>
+<div class="bg-error h-full transition-all" style="width: 4%;"></div>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span>76 In Progress</span>
+<span class="text-error font-medium">8 Urgent</span>
+</div>
+</div>
+</div>
+</div>
+<!-- MAIN SECTION: Global Complaint Ledger & Multi-Campus Stream -->
+<div class="rounded-xl bg-surface-container shadow-xl overflow-hidden flex flex-col">
+<!-- Top Ledger Header & Filter Suite -->
+<div class="p-space-lg bg-surface-container-low flex flex-col gap-space-md">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">dynamic_feed</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Global Complaint Ledger</h3>
+<span class="px-2 py-0.5 rounded bg-surface-container-highest text-primary font-label-sm text-label-sm" id="active-record-badge">1 Records Matching Filter</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Live streaming real-time student, faculty, and research facility incidents</p>
+</div>
+</div>
+<!-- Quick Action Buttons on Ledger -->
+<div class="flex flex-wrap items-center gap-space-sm">
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md transition-colors" id="btn-export-table">
+<span class="material-symbols-outlined text-tertiary text-[18px]">file_download</span>
+<span>Export Filtered to CSV</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md transition-colors" id="btn-bulk-assign">
+<span class="material-symbols-outlined text-primary text-[18px]">group_add</span>
+<span>Bulk Reassign</span>
+</button>
+<button class="p-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface transition-colors" id="btn-refresh-table" title="Force Stream Refresh">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+</button>
+</div>
+</div>
+<!-- Filter Grid & Search Box -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-space-sm items-center pt-2">
+<!-- Omnisearch input -->
+<div class="md:col-span-5 relative">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-on-surface-variant text-[18px]">search</span>
+<input class="w-full bg-surface-container-lowest text-on-surface font-body-sm text-body-sm pl-9 pr-4 py-2 rounded-lg focus:outline-none focus:bg-surface-container-highest placeholder:text-outline" id="filter-search" placeholder="Search across all campuses by Ticket ID, keyword, building, student/faculty..." type="text">
+</div>
+<!-- Filter Campus -->
+<div class="md:col-span-2">
+<select class="w-full bg-surface-container-lowest text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:bg-surface-container-highest cursor-pointer" id="filter-campus">
+<option value="ALL">Campus: All (4)</option>
+<option value="North Campus">North Campus</option>
+<option value="South Tech">South Tech</option>
+<option value="East Hub">East Innovation Hub</option>
+<option value="Downtown Med">Downtown Med</option>
+</select>
+</div>
+<!-- Filter Status -->
+<div class="md:col-span-2">
+<select class="w-full bg-surface-container-lowest text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:bg-surface-container-highest cursor-pointer" id="filter-status">
+<option value="ALL">Status: All</option>
+<option value="In Progress">In Progress</option>
+<option value="Resolved">Resolved</option>
+<option value="Pending Escalation">Pending Escalation</option>
+</select>
+</div>
+<!-- Filter Priority -->
+<div class="md:col-span-1.5">
+<select class="w-full bg-surface-container-lowest text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:bg-surface-container-highest cursor-pointer" id="filter-priority">
+<option value="ALL">Priority: All</option>
+<option value="Emergency">Emergency</option>
+<option value="High">High</option>
+<option value="Medium">Medium</option>
+<option value="Low">Low</option>
+</select>
+</div>
+<!-- Filter Category -->
+<div class="md:col-span-1.5">
+<select class="w-full bg-surface-container-lowest text-on-surface font-label-md text-label-md px-3 py-2 rounded-lg focus:outline-none focus:bg-surface-container-highest cursor-pointer" id="filter-category">
+<option value="ALL">Category: All</option>
+<option value="Electrical">Electrical</option>
+<option value="HVAC">HVAC</option>
+<option value="Plumbing">Plumbing</option>
+<option value="IT &amp; Network">IT &amp; Network</option>
+<option value="Safety &amp; Hazmat">Safety &amp; Hazmat</option>
+<option value="Infrastructure">Infrastructure</option>
+</select>
+</div>
+</div>
+<!-- Filter Tags Bar -->
+<div class="flex items-center gap-2 pt-1 overflow-x-auto text-on-surface-variant font-label-sm text-label-sm">
+<span>Active filter chips:</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container text-on-surface">Campus: All Campuses <button class="hover:text-error">×</button></span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container text-on-surface">Lifecycle: Current Active <button class="hover:text-error">×</button></span>
+<button class="text-primary hover:underline ml-2" id="reset-filters-btn">Reset All</button>
+</div>
+</div>
+<!-- High-Density Master Data Table -->
+<div class="w-full overflow-x-auto">
+<table class="w-full text-left text-on-surface font-body-sm text-body-sm divide-y-0" id="main-complaints-table">
+<thead class="bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider sticky top-0 z-20">
+<tr>
+<th class="py-3 px-4 w-10" scope="col">
+<input class="w-4 h-4 rounded bg-surface-container-high checked:bg-primary accent-primary cursor-pointer" id="master-select-all" type="checkbox">
+</th>
+<th class="py-3 px-4 font-semibold" scope="col">Ticket ID</th>
+<th class="py-3 px-4 font-semibold" scope="col">Campus &amp; Location</th>
+<th class="py-3 px-4 font-semibold min-w-[260px]" scope="col">Issue Summary &amp; Category</th>
+<th class="py-3 px-4 font-semibold" scope="col">Reported By</th>
+<th class="py-3 px-4 font-semibold" scope="col">Timestamp</th>
+<th class="py-3 px-4 font-semibold" scope="col">Status &amp; Severity</th>
+<th class="py-3 px-4 font-semibold" scope="col">Assigned Dispatch</th>
+<th class="py-3 px-4 font-semibold text-right" scope="col">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y-0 divide-surface-container-high/40" id="complaints-table-body">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-high/50 transition-colors group cursor-pointer" data-ticket="CR-9042" style="display: none;">
+<td class="py-3.5 px-4" onclick="event.stopPropagation()">
+<input class="ticket-row-check w-4 h-4 rounded bg-surface-container-high checked:bg-primary accent-primary cursor-pointer" type="checkbox">
+</td>
+<td class="py-3.5 px-4 font-medium text-primary whitespace-nowrap">
+<button class="hover:underline flex items-center gap-1 font-medium text-primary" onclick="event.stopPropagation(); openDossierModal('CR-9042')">#CR-9042 <span class="material-symbols-outlined text-[14px] text-outline opacity-0 group-hover:opacity-100">open_in_new</span></button>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">North Campus</span>
+<span class="text-on-surface-variant text-label-sm">Science Complex 402</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface truncate max-w-sm">Main Transformer Smoke &amp; Surge Surge</span>
+<span class="px-1.5 py-0.5 rounded bg-error-container/40 text-error font-label-sm text-label-sm uppercase font-semibold">Emergency</span>
+</div>
+<span class="text-on-surface-variant text-label-sm flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[14px]">bolt</span> Electrical Hazard
+                  </span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="text-on-surface font-medium">Alexandria Chen</span>
+<span class="text-on-surface-variant text-label-sm">Doctoral Researcher</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="text-on-surface">24-Oct-2024 10:48 AM</span>
+<span class="text-error font-label-sm text-label-sm font-semibold">12m ago (Breach Risk)</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-error-container/30 text-error font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-error animate-pulse"></span> Pending Escalation
+                </span>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest flex items-center justify-center text-primary font-label-sm">AR</div>
+<span class="text-on-surface">Alex Rivera (Lead)</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 rounded hover:bg-surface-container-highest text-primary hover:text-primary-fixed cursor-pointer transition-colors" onclick="openDossierModal('CR-9042')" title="Inspect Ticket Details &amp; Proof Dossier"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+<button class="p-1.5 rounded hover:bg-surface-container-highest text-error hover:text-on-error-container" title="Force Creator Escalation"><span class="material-symbols-outlined text-[18px]">crisis_alert</span></button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-high/50 transition-colors group bg-surface-container-low/30 cursor-pointer" data-ticket="CR-8821" style="display: none;">
+<td class="py-3.5 px-4" onclick="event.stopPropagation()">
+<input class="ticket-row-check w-4 h-4 rounded bg-surface-container-high checked:bg-primary accent-primary cursor-pointer" type="checkbox">
+</td>
+<td class="py-3.5 px-4 font-medium text-primary whitespace-nowrap">
+<button class="hover:underline flex items-center gap-1 font-medium text-primary" onclick="event.stopPropagation(); openDossierModal('CR-8821')">#CR-8821 <span class="material-symbols-outlined text-[14px] text-outline opacity-0 group-hover:opacity-100">open_in_new</span></button>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">South Tech</span>
+<span class="text-on-surface-variant text-label-sm">Turing Lab 104</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface truncate max-w-sm">Smart Board Touchscreen Calibration Fault</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-secondary font-label-sm text-label-sm uppercase font-semibold">Low</span>
+</div>
+<span class="text-on-surface-variant text-label-sm flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[14px]">devices</span> IT &amp; Audio Visual
+                  </span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="text-on-surface font-medium">Prof. Alan Grant</span>
+<span class="text-on-surface-variant text-label-sm">Faculty (Comp Sci)</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="text-on-surface">24-Oct-2024 09:30 AM</span>
+<span class="text-on-surface-variant font-label-sm text-label-sm">1h 30m ago</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/20 text-primary font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> In Progress
+                </span>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest flex items-center justify-center text-primary font-label-sm">MV</div>
+<span class="text-on-surface">Marcus Vance</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 rounded hover:bg-surface-container-highest text-primary hover:text-primary-fixed cursor-pointer transition-colors" onclick="openDossierModal('CR-8821')" title="Inspect Ticket Details &amp; Proof Dossier"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+<button class="p-1.5 rounded hover:bg-surface-container-highest text-primary hover:text-primary-fixed" title="Audit Log"><span class="material-symbols-outlined text-[18px]">history</span></button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-high/50 transition-colors group cursor-pointer" data-ticket="CR-8740" style="display: none;">
+<td class="py-3.5 px-4" onclick="event.stopPropagation()">
+<input class="ticket-row-check w-4 h-4 rounded bg-surface-container-high checked:bg-primary accent-primary cursor-pointer" type="checkbox">
+</td>
+<td class="py-3.5 px-4 font-medium text-primary whitespace-nowrap">
+<button class="hover:underline flex items-center gap-1 font-medium text-primary" onclick="event.stopPropagation(); openDossierModal('CR-8740')">#CR-8740 <span class="material-symbols-outlined text-[14px] text-outline opacity-0 group-hover:opacity-100">open_in_new</span></button>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">East Hub</span>
+<span class="text-on-surface-variant text-label-sm">Student Commons Level 2</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface truncate max-w-sm">Chilled Water Pipe Leakage &amp; Ceiling Sag</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-secondary-fixed font-label-sm text-label-sm uppercase font-semibold">High</span>
+</div>
+<span class="text-on-surface-variant text-label-sm flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[14px]">water_damage</span> Plumbing &amp; Utilities
+                  </span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="text-on-surface font-medium">Liam K. O'Connor</span>
+<span class="text-on-surface-variant text-label-sm">Student Union Rep</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="text-on-surface">24-Oct-2024 08:15 AM</span>
+<span class="text-tertiary font-label-sm text-label-sm">Completed in 1h 45m</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary/20 text-tertiary font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Resolved
+                </span>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest flex items-center justify-center text-tertiary font-label-sm">SJ</div>
+<span class="text-on-surface">Sarah Jenkins (Plumbing Lead)</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 rounded hover:bg-surface-container-highest text-primary hover:text-primary-fixed cursor-pointer transition-colors" onclick="openDossierModal('CR-8740')" title="Inspect Ticket Details &amp; Proof Dossier"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+<button class="p-1.5 rounded hover:bg-surface-container-highest text-tertiary hover:text-tertiary-fixed" title="Resolution Proof Verified"><span class="material-symbols-outlined text-[18px]">verified</span></button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-high/50 transition-colors group bg-surface-container-low/30 cursor-pointer" data-ticket="CR-8619">
+<td class="py-3.5 px-4" onclick="event.stopPropagation()">
+<input class="ticket-row-check w-4 h-4 rounded bg-surface-container-high checked:bg-primary accent-primary cursor-pointer" type="checkbox">
+</td>
+<td class="py-3.5 px-4 font-medium text-primary whitespace-nowrap">
+<button class="hover:underline flex items-center gap-1 font-medium text-primary" onclick="event.stopPropagation(); openDossierModal('CR-8619')">#CR-8619 <span class="material-symbols-outlined text-[14px] text-outline opacity-0 group-hover:opacity-100">open_in_new</span></button>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">Downtown Med</span>
+<span class="text-on-surface-variant text-label-sm">Anatomy Wing 3B Refrigeration</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface truncate max-w-sm">Cryogenic Freezer Thermal Threshold Alert</span>
+<span class="px-1.5 py-0.5 rounded bg-error-container/40 text-error font-label-sm text-label-sm uppercase font-semibold">Emergency</span>
+</div>
+<span class="text-on-surface-variant text-label-sm flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[14px]">severe_cold</span> Lab Safety &amp; Hazmat
+                  </span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="text-on-surface font-medium">Dr. Elena Rostova</span>
+<span class="text-on-surface-variant text-label-sm">Pathology Chair</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="text-on-surface">24-Oct-2024 07:12 AM</span>
+<span class="text-on-surface-variant font-label-sm text-label-sm">3h 48m ago</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/20 text-primary font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> In Progress
+                </span>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest flex items-center justify-center text-primary font-label-sm">CR</div>
+<span class="text-on-surface">CryoTech Specialist Squad</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 rounded hover:bg-surface-container-highest text-primary hover:text-primary-fixed cursor-pointer transition-colors" onclick="openDossierModal('CR-8619')" title="Inspect Ticket Details &amp; Proof Dossier"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+<button class="p-1.5 rounded hover:bg-surface-container-highest text-error hover:text-on-error" title="Direct Telemetry Ping"><span class="material-symbols-outlined text-[18px]">contact_emergency</span></button>
+</div>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-high/50 transition-colors group cursor-pointer" data-ticket="CR-8520" style="display: none;">
+<td class="py-3.5 px-4" onclick="event.stopPropagation()">
+<input class="ticket-row-check w-4 h-4 rounded bg-surface-container-high checked:bg-primary accent-primary cursor-pointer" type="checkbox">
+</td>
+<td class="py-3.5 px-4 font-medium text-primary whitespace-nowrap">
+<button class="hover:underline flex items-center gap-1 font-medium text-primary" onclick="event.stopPropagation(); openDossierModal('CR-8520')">#CR-8520 <span class="material-symbols-outlined text-[14px] text-outline opacity-0 group-hover:opacity-100">open_in_new</span></button>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">North Campus</span>
+<span class="text-on-surface-variant text-label-sm">East Gate Access Barrier #2</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface truncate max-w-sm">RFID Gate Arm Hydraulic Motor Failure</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-secondary font-label-sm text-label-sm uppercase font-semibold">Medium</span>
+</div>
+<span class="text-on-surface-variant text-label-sm flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[14px]">door_front</span> Infrastructure
+                  </span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="text-on-surface font-medium">Captain B. Hayes</span>
+<span class="text-on-surface-variant text-label-sm">Campus Security</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="text-on-surface">23-Oct-2024 11:20 PM</span>
+<span class="text-tertiary font-label-sm text-label-sm">Completed in 42m</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary/20 text-tertiary font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Resolved
+                </span>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest flex items-center justify-center text-tertiary font-label-sm">DK</div>
+<span class="text-on-surface">David Kim (Heavy Ops)</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 rounded hover:bg-surface-container-highest text-primary hover:text-primary-fixed cursor-pointer transition-colors" onclick="openDossierModal('CR-8520')" title="Inspect Ticket Details &amp; Proof Dossier"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+<button class="p-1.5 rounded hover:bg-surface-container-highest text-tertiary hover:text-tertiary-fixed"><span class="material-symbols-outlined text-[18px]">verified</span></button>
+</div>
+</td>
+</tr>
+<!-- Row 6 -->
+<tr class="hover:bg-surface-container-high/50 transition-colors group bg-surface-container-low/30 cursor-pointer" data-ticket="CR-8412" style="display: none;">
+<td class="py-3.5 px-4" onclick="event.stopPropagation()">
+<input class="ticket-row-check w-4 h-4 rounded bg-surface-container-high checked:bg-primary accent-primary cursor-pointer" type="checkbox">
+</td>
+<td class="py-3.5 px-4 font-medium text-primary whitespace-nowrap">
+<button class="hover:underline flex items-center gap-1 font-medium text-primary" onclick="event.stopPropagation(); openDossierModal('CR-8412')">#CR-8412 <span class="material-symbols-outlined text-[14px] text-outline opacity-0 group-hover:opacity-100">open_in_new</span></button>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">South Tech</span>
+<span class="text-on-surface-variant text-label-sm">Server Room Alpha</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface truncate max-w-sm">Core Fiber Switch 10G Uplink Offline</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-secondary-fixed font-label-sm text-label-sm uppercase font-semibold">High</span>
+</div>
+<span class="text-on-surface-variant text-label-sm flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[14px]">router</span> IT &amp; Network
+                  </span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="text-on-surface font-medium">Auto Telemetry Agent</span>
+<span class="text-on-surface-variant text-label-sm">SNMP Node Monitor</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="text-on-surface">23-Oct-2024 06:14 PM</span>
+<span class="text-tertiary font-label-sm text-label-sm">Completed in 28m</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary/20 text-tertiary font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Resolved
+                </span>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest flex items-center justify-center text-primary font-label-sm">NS</div>
+<span class="text-on-surface">Network Core Squad</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 rounded hover:bg-surface-container-highest text-primary hover:text-primary-fixed cursor-pointer transition-colors" onclick="openDossierModal('CR-8412')" title="Inspect Ticket Details &amp; Proof Dossier"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+<button class="p-1.5 rounded hover:bg-surface-container-highest text-tertiary hover:text-tertiary-fixed"><span class="material-symbols-outlined text-[18px]">verified</span></button>
+</div>
+</td>
+</tr>
+<!-- Row 7 -->
+<tr class="hover:bg-surface-container-high/50 transition-colors group cursor-pointer" data-ticket="CR-8201" style="display: none;">
+<td class="py-3.5 px-4" onclick="event.stopPropagation()">
+<input class="ticket-row-check w-4 h-4 rounded bg-surface-container-high checked:bg-primary accent-primary cursor-pointer" type="checkbox">
+</td>
+<td class="py-3.5 px-4 font-medium text-primary whitespace-nowrap">
+<button class="hover:underline flex items-center gap-1 font-medium text-primary" onclick="event.stopPropagation(); openDossierModal('CR-8201')">#CR-8201 <span class="material-symbols-outlined text-[14px] text-outline opacity-0 group-hover:opacity-100">open_in_new</span></button>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">East Hub</span>
+<span class="text-on-surface-variant text-label-sm">Main Auditorium</span>
+</div>
+</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-medium text-on-surface truncate max-w-sm">Air Handling Unit Trip &amp; Temperature Fluctuation</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-secondary font-label-sm text-label-sm uppercase font-semibold">Medium</span>
+</div>
+<span class="text-on-surface-variant text-label-sm flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[14px]">mode_fan</span> HVAC Infrastructure
+                  </span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="text-on-surface font-medium">Facility Lead J. Morales</span>
+<span class="text-on-surface-variant text-label-sm">Operations Staff</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex flex-col">
+<span class="text-on-surface">23-Oct-2024 02:40 PM</span>
+<span class="text-on-surface-variant font-label-sm text-label-sm">Yesterday</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/20 text-primary font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> In Progress
+                </span>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest flex items-center justify-center text-primary font-label-sm">HT</div>
+<span class="text-on-surface">HVAC Team 2</span>
+</div>
+</td>
+<td class="py-3.5 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 rounded hover:bg-surface-container-highest text-primary hover:text-primary-fixed cursor-pointer transition-colors" onclick="openDossierModal('CR-8201')" title="Inspect Ticket Details &amp; Proof Dossier"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+<button class="p-1.5 rounded hover:bg-surface-container-highest text-secondary hover:text-on-surface" title="Reassign"><span class="material-symbols-outlined text-[18px]">manage_accounts</span></button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination and Density Footer -->
+<div class="p-space-md bg-surface-container-low flex flex-col sm:flex-row items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-md text-on-surface-variant font-label-sm text-label-sm">
+<span>Showing <span class="font-semibold text-on-surface">1 - 7</span> of <span class="font-semibold text-on-surface" id="total-count-display">1,428</span> complaints</span>
+<div class="flex items-center gap-1.5">
+<span>Rows per page:</span>
+<select class="bg-surface-container-high text-on-surface px-2 py-1 rounded focus:outline-none cursor-pointer">
+<option>10</option>
+<option selected="">25</option>
+<option>50</option>
+<option>100</option>
+</select>
+</div>
+</div>
+<!-- Interactive Pagination -->
+<div class="flex items-center gap-1 font-label-sm text-label-sm">
+<button class="px-2.5 py-1.5 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest disabled:opacity-40" disabled="">
+<span class="material-symbols-outlined text-[16px] leading-none">chevron_left</span>
+</button>
+<button class="w-8 h-8 rounded-lg bg-primary text-on-primary font-semibold flex items-center justify-center">1</button>
+<button class="w-8 h-8 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest flex items-center justify-center">2</button>
+<button class="w-8 h-8 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest flex items-center justify-center">3</button>
+<span class="px-1 text-on-surface-variant">...</span>
+<button class="w-8 h-8 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest flex items-center justify-center">143</button>
+<button class="px-2.5 py-1.5 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest">
+<span class="material-symbols-outlined text-[16px] leading-none">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Supplementary Real-Time Governance Widgets: Multi-Zone Dispatch & Field Diagnostics -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-space-lg">
+<!-- Widget 1: Creator Broadcast & Instant Dispatch Alert -->
+<div class="p-space-lg rounded-xl bg-surface-container shadow-md flex flex-col justify-between">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Emergency Broadcast</span>
+<span class="px-2 py-0.5 rounded bg-error-container text-on-error-container font-label-sm text-label-sm font-semibold">Priority 1 Line</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Push critical operations notification to all 4 campus facilities maintenance leads simultaneously.</p>
+<div class="mt-2">
+<textarea class="w-full bg-surface-container-low text-on-surface font-body-sm text-body-sm p-3 rounded-lg focus:outline-none focus:bg-surface-container-high placeholder:text-outline resize-none" id="broadcast-msg" placeholder="Type administrative broadcast message..." rows="3"></textarea>
+</div>
+</div>
+<div class="mt-4 flex items-center justify-between">
+<label class="flex items-center gap-2 cursor-pointer font-label-sm text-label-sm text-on-surface-variant">
+<input checked="" class="w-4 h-4 rounded bg-surface-container-high checked:bg-primary accent-primary" type="checkbox">
+<span>SMS &amp; Radio Alert</span>
+</label>
+<button class="px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md transition-all" id="btn-send-broadcast">
+            Transmit Broadcast
+          </button>
+</div>
+</div>
+<!-- Widget 2: Rapid Response Technician SLA Distribution -->
+<div class="p-space-lg rounded-xl bg-surface-container shadow-md flex flex-col justify-between">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Crew Deployment Status</span>
+<span class="text-tertiary font-label-sm text-label-sm flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-tertiary"></span> 94% Capacity</span>
+</div>
+<div class="space-y-3 mt-2 font-label-sm text-label-sm">
+<div>
+<div class="flex justify-between text-on-surface mb-1">
+<span>North Heavy Electric Team</span>
+<span class="text-secondary">4 of 5 On Call</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="bg-primary h-full" style="width: 80%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-on-surface mb-1">
+<span>South IT &amp; Optic Field Unit</span>
+<span class="text-tertiary">All 6 Active</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="bg-tertiary h-full" style="width: 100%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-on-surface mb-1">
+<span>Downtown Bio-Hazard &amp; HVAC</span>
+<span class="text-error">High Utilization (92%)</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="bg-error h-full" style="width: 92%;"></div>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-4 pt-2 flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span>Standby Reservists: 14 crew</span>
+<a class="text-primary hover:underline" href="#">View Roster →</a>
+</div>
+</div>
+<!-- Widget 3: Data Export Format Presets & Scheduled Archiving -->
+<div class="p-space-lg rounded-xl bg-surface-container shadow-md flex flex-col justify-between">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Autonomous Archival</span>
+<span class="material-symbols-outlined text-primary text-[20px]">cloud_sync</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Automated ledger snapshot backups to secure institutional cold storage every 6 hours.</p>
+<div class="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1.5 font-label-sm text-label-sm">
+<div class="flex justify-between text-on-surface">
+<span>Last Snapshot:</span>
+<span class="text-secondary font-mono">Today, 06:00:00 UTC</span>
+</div>
+<div class="flex justify-between text-on-surface">
+<span>Next Backup:</span>
+<span class="text-tertiary font-mono">In 1h 14m</span>
+</div>
+<div class="flex justify-between text-on-surface">
+<span>Integrity Hash:</span>
+<span class="text-on-surface-variant font-mono text-[10px]">sha256-a94f...9c1</span>
+</div>
+</div>
+</div>
+<div class="mt-4 flex items-center gap-2">
+<button class="w-full py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md transition-all" id="btn-manual-snapshot">
+            Trigger Immediate Ledger Snapshot
+          </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Modal: Comprehensive Complaint File & Resolution Proof Dossier -->
+<div aria-labelledby="modal-dossier-title" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 md:p-8 bg-surface-container-lowest/80 backdrop-blur-md transition-opacity duration-300 opacity-0 pointer-events-none" id="complaint-dossier-modal" role="dialog">
+<div class="relative w-full max-w-5xl max-h-[92vh] flex flex-col bg-surface-container-low border border-outline-variant/40 rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.7)] overflow-hidden transform transition-all duration-300 scale-95" id="dossier-modal-dialog">
+<!-- Dossier Header -->
+<div class="px-6 py-4 bg-surface-container border-b border-outline-variant/30 flex items-center justify-between shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]" id="dossier-header-icon">verified_user</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2.5">
+<h3 class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-2" id="modal-dossier-title">
+<span>Complaint File &amp; Resolution Proof Dossier</span>
+<span class="font-mono text-primary font-semibold text-[15px] px-2 py-0.5 rounded-md bg-surface-container-highest border border-primary/20" id="dossier-ticket-id">#CR-8619</span>
+</h3>
+<span class="px-2.5 py-0.5 rounded-full text-label-sm font-label-sm font-semibold uppercase tracking-wider bg-error-container text-on-error-container border border-error/30" id="dossier-header-badge">Emergency</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-2 mt-0.5">
+<span class="flex items-center gap-1" id="dossier-campus-tag"><span class="material-symbols-outlined text-[14px]">location_on</span> Downtown Med</span>
+<span class="text-outline-variant">•</span>
+<span id="dossier-timestamp-tag">Logged: 24-Oct-2024 07:12:05 UTC</span>
+<span class="text-outline-variant">•</span>
+<span class="text-tertiary flex items-center gap-1 font-mono text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Ledger Verified</span>
+</p>
+</div>
+</div>
+<!-- Header Actions & Close Button -->
+<div class="flex items-center gap-2">
+<!-- State Switcher: Preview In Progress vs Resolved Proof -->
+<div class="hidden sm:flex items-center p-0.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-label-sm font-label-sm">
+<button class="px-2.5 py-1 rounded transition-colors text-on-surface-variant hover:text-on-surface" id="btn-toggle-in-progress" onclick="setDossierProofState('in-progress')">Work Order</button>
+<button class="px-2.5 py-1 rounded bg-primary text-on-primary font-medium transition-colors" id="btn-toggle-resolved" onclick="setDossierProofState('resolved')">Resolved Proof</button>
+</div>
+<button aria-label="Print or Export Dossier" class="p-2 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors" onclick="window.printDossierMock()">
+<span class="material-symbols-outlined text-[18px]">print</span>
+</button>
+<button aria-label="Close Dossier Modal" class="p-2 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-error hover:bg-error-container/20 transition-colors" onclick="closeDossierModal()">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+</div>
+<!-- Dossier Body: Scrollable Multi-Section Intelligence -->
+<div class="flex-1 overflow-y-auto p-6 space-y-6">
+<!-- 1. Lifecycle Resolution Workflow Stepper -->
+<div class="p-4 rounded-xl bg-surface-container border border-outline-variant/30 flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Incident Lifecycle &amp; Telemetry Trace</span>
+<span class="font-label-sm text-label-sm text-tertiary flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">history_edu</span> Strict Audit Adherence</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-4 gap-3 relative" id="dossier-stepper-container">
+<!-- Step 1 -->
+<div class="p-3 rounded-lg bg-surface-container-lowest border border-tertiary/40 flex items-start gap-2.5">
+<div class="w-6 h-6 rounded-full bg-tertiary/20 text-tertiary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-tertiary font-semibold uppercase">1. Logged &amp; Filed</span>
+<span class="font-body-sm text-[12px] text-on-surface font-medium truncate" id="step-time-1">07:12:05 UTC</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant truncate">Sovereign Portal Intake</span>
+</div>
+</div>
+<!-- Step 2 -->
+<div class="p-3 rounded-lg bg-surface-container-lowest border border-tertiary/40 flex items-start gap-2.5">
+<div class="w-6 h-6 rounded-full bg-tertiary/20 text-tertiary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-tertiary font-semibold uppercase">2. Dispatched</span>
+<span class="font-body-sm text-[12px] text-on-surface font-medium truncate" id="step-time-2">07:16:30 UTC (+4m)</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant truncate" id="step-disp-2">CryoTech Squad #4</span>
+</div>
+</div>
+<!-- Step 3 -->
+<div class="p-3 rounded-lg bg-surface-container-lowest border border-tertiary/40 flex items-start gap-2.5" id="step-3-box">
+<div class="w-6 h-6 rounded-full bg-tertiary/20 text-tertiary flex items-center justify-center shrink-0 mt-0.5" id="step-3-icon">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-tertiary font-semibold uppercase" id="step-3-title">3. Field Work</span>
+<span class="font-body-sm text-[12px] text-on-surface font-medium truncate" id="step-time-3">07:28:10 UTC (+16m)</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant truncate" id="step-sub-3">On-site telemetry scan</span>
+</div>
+</div>
+<!-- Step 4 -->
+<div class="p-3 rounded-lg bg-surface-container-lowest border border-tertiary/40 flex items-start gap-2.5" id="step-4-box">
+<div class="w-6 h-6 rounded-full bg-tertiary/20 text-tertiary flex items-center justify-center shrink-0 mt-0.5" id="step-4-icon">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-tertiary font-semibold uppercase" id="step-4-title">4. Resolved &amp; Signed</span>
+<span class="font-body-sm text-[12px] text-on-surface font-medium truncate" id="step-time-4">09:26:12 UTC</span>
+<span class="font-body-sm text-[11px] text-tertiary font-medium truncate" id="step-sub-4">Proof Signed &amp; Audited</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 2. Dual Column: Filing Metadata vs Dispatch Command -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-space-md">
+<!-- Left Panel: Original Intake & Diagnostic Alert -->
+<div class="p-space-md rounded-xl bg-surface-container border border-outline-variant/30 flex flex-col gap-3">
+<div class="flex items-center justify-between border-b border-outline-variant/20 pb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">assignment</span>
+<h4 class="font-label-md text-label-md text-on-surface uppercase tracking-wider font-semibold">Intake &amp; Reporter Dossier</h4>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container-highest text-secondary" id="dossier-channel-badge">Channel: Faculty Emergency Mobile App</span>
+</div>
+<div class="grid grid-cols-2 gap-3 text-body-sm text-body-sm">
+<div>
+<span class="font-label-sm text-[11px] text-on-surface-variant uppercase block">Reporter Name</span>
+<span class="font-medium text-on-surface text-[14px]" id="dossier-reporter-name">Dr. Elena Rostova</span>
+<span class="text-[12px] text-on-surface-variant block" id="dossier-reporter-role">Pathology Chair &amp; Research Dir.</span>
+</div>
+<div>
+<span class="font-label-sm text-[11px] text-on-surface-variant uppercase block">Official Contact</span>
+<span class="font-mono text-primary text-[13px]" id="dossier-reporter-contact">e.rostova@med.campus.edu</span>
+<span class="text-[11px] text-on-surface-variant block">Ext: +1 (555) 019-4822</span>
+</div>
+<div>
+<span class="font-label-sm text-[11px] text-on-surface-variant uppercase block">Campus Node &amp; Wing</span>
+<span class="font-medium text-on-surface text-[13px]" id="dossier-location-main">Downtown Med — Zone 04 (Bio-Medical Wing)</span>
+<span class="text-[12px] text-on-surface-variant block" id="dossier-location-sub">Anatomy Wing 3B Refrigeration Unit 04</span>
+</div>
+<div>
+<span class="font-label-sm text-[11px] text-on-surface-variant uppercase block">Category &amp; Hazard Level</span>
+<span class="font-medium text-error flex items-center gap-1 text-[13px]" id="dossier-category-badge"><span class="material-symbols-outlined text-[16px]">severe_cold</span> Lab Safety &amp; Hazmat</span>
+<span class="text-[11px] text-error/80 block font-semibold">Tier 1 Severe Alert</span>
+</div>
+</div>
+<div class="mt-1 pt-2 border-t border-outline-variant/20">
+<span class="font-label-sm text-[11px] text-on-surface-variant uppercase block mb-1">Issue Description &amp; Incident Observation</span>
+<p class="p-3 rounded-lg bg-surface-container-lowest text-on-surface font-body-sm text-body-sm leading-relaxed border border-outline-variant/20" id="dossier-issue-desc">"Primary cryopreservation freezer chamber #4 alarm triggered at 07:11 UTC. Internal core temperature spiked from nominal -80.0°C to -67.2°C within 18 minutes due to primary solenoid valve compression lock. Contains fragile neural tissue specimens from the NIH grant study. Immediate specialist cryo-technician dispatch mandatory before thermal breach threshold (-60°C)."</p>
+</div>
+<!-- Original Submitted Incident Media -->
+<div>
+<span class="font-label-sm text-[11px] text-on-surface-variant uppercase block mb-1.5">Submitted Evidence &amp; Visual Readings</span>
+<div class="grid grid-cols-2 gap-2" id="dossier-initial-media-grid">
+<div class="relative group rounded-lg overflow-hidden border border-outline-variant/40 bg-surface-container-lowest h-28 flex flex-col justify-end p-2">
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent z-10"></div>
+<div class="absolute inset-0 bg-surface-container-highest flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[36px] text-error/60">thermostat</span>
+</div>
+<div class="relative z-20 flex flex-col">
+<span class="text-[11px] font-semibold text-white">Chamber Display Reading</span>
+<span class="text-[10px] text-error font-mono font-bold">-67.2°C [SPIKE]</span>
+</div>
+</div>
+<div class="relative group rounded-lg overflow-hidden border border-outline-variant/40 bg-surface-container-lowest h-28 flex flex-col justify-end p-2">
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent z-10"></div>
+<div class="absolute inset-0 bg-surface-container-highest flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[36px] text-primary/60">warning</span>
+</div>
+<div class="relative z-20 flex flex-col">
+<span class="text-[11px] font-semibold text-white">Alarm Beacon Panel</span>
+<span class="text-[10px] text-secondary font-mono">Buzzer Active • Flashing</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Panel: Dispatch Squad & SLA Metrics -->
+<div class="p-space-md rounded-xl bg-surface-container border border-outline-variant/30 flex flex-col justify-between gap-3">
+<div class="flex flex-col gap-3">
+<div class="flex items-center justify-between border-b border-outline-variant/20 pb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary text-[18px]">verified</span>
+<h4 class="font-label-md text-label-md text-on-surface uppercase tracking-wider font-semibold">Assigned Dispatch &amp; Performance SLA</h4>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-tertiary-container/30 text-tertiary font-semibold" id="dossier-sla-status">SLA Met (100%)</span>
+</div>
+<div class="grid grid-cols-2 gap-3 text-body-sm text-body-sm">
+<div>
+<span class="font-label-sm text-[11px] text-on-surface-variant uppercase block">Lead Assigned Specialist</span>
+<span class="font-medium text-on-surface text-[14px]" id="dossier-lead-tech">Alex Rivera (Lead Cryo)</span>
+<span class="text-[12px] text-primary font-mono block" id="dossier-tech-badge">Badge #TEC-409 • Grade V Specialist</span>
+</div>
+<div>
+<span class="font-label-sm text-[11px] text-on-surface-variant uppercase block">Response Squad</span>
+<span class="font-medium text-on-surface text-[13px]" id="dossier-squad-unit">CryoTech Specialist Squad 4</span>
+<span class="text-[11px] text-on-surface-variant block">Tier 1 Hazardous Certification</span>
+</div>
+<div>
+<span class="font-label-sm text-[11px] text-on-surface-variant uppercase block">Maximum SLA Window</span>
+<span class="font-medium text-on-surface text-[13px]">4 Hours (Emergency Critical)</span>
+<span class="text-[11px] text-secondary block font-mono">Window Limit: 11:12 UTC</span>
+</div>
+<div>
+<span class="font-label-sm text-[11px] text-on-surface-variant uppercase block">Actual Time to Resolution</span>
+<span class="font-medium text-tertiary text-[14px] font-bold" id="dossier-resolution-time">2h 14m (Completed)</span>
+<span class="text-[11px] text-tertiary block font-semibold">1h 46m Ahead of Breach</span>
+</div>
+</div>
+<!-- Telemetry Diagnostics Snapshot -->
+<div class="p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/20 flex flex-col gap-2">
+<div class="flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px] text-primary">speed</span> Sensor Telemetry Stream</span>
+<span class="font-mono text-tertiary">Zero Fault State</span>
+</div>
+<div class="grid grid-cols-3 gap-2 text-center">
+<div class="p-2 rounded bg-surface-container-high/40">
+<span class="text-[10px] text-on-surface-variant uppercase block">Current Temp</span>
+<span class="text-tertiary font-mono font-bold text-sm" id="dossier-metric-temp">-80.4°C</span>
+</div>
+<div class="p-2 rounded bg-surface-container-high/40">
+<span class="text-[10px] text-on-surface-variant uppercase block">Line Pressure</span>
+<span class="text-on-surface font-mono font-semibold text-sm">22.8 PSI</span>
+</div>
+<div class="p-2 rounded bg-surface-container-high/40">
+<span class="text-[10px] text-on-surface-variant uppercase block">Compressor Hz</span>
+<span class="text-on-surface font-mono font-semibold text-sm">58.2 Hz</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Quick Audit Hash Box -->
+<div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-between text-label-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[18px]">lock</span>
+<span class="text-on-surface-variant text-[11px]">Ledger Block Hash:</span>
+<span class="font-mono text-primary text-[11px] select-all truncate max-w-[210px]" id="dossier-audit-hash">0x8f2c949a21b4fe88d0119cba002e1b109e4a37</span>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-tertiary/20 text-tertiary font-mono text-[10px] font-bold">VERIFIED</span>
+</div>
+</div>
+</div>
+<!-- 3. EVERY DETAIL OF THE PROOF: High-Fidelity Resolution Dossier (Toggleable / Contextual) -->
+<div class="rounded-xl bg-surface-container border border-outline-variant/30 overflow-hidden flex flex-col" id="proof-container-section">
+<!-- Proof Header Strip -->
+<div class="px-5 py-3.5 bg-surface-container-high/50 border-b border-outline-variant/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary text-[20px]" style="font-variation-settings: 'FILL' 1;">workspace_premium</span>
+<h4 class="font-headline-sm text-[16px] text-on-surface">Every Detail of the Proof — Work Completion &amp; Sign-off Dossier</h4>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-full bg-tertiary-container/30 text-tertiary font-label-sm text-label-sm font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Signed &amp; Sealed
+</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-mono" id="proof-closed-timestamp">Timestamp: 24-Oct-2024 09:26:12 UTC</span>
+</div>
+</div>
+<div class="p-5 space-y-5">
+<!-- Technician Diagnostic Summary & Resolution Notes -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Lead Technician Work Summary &amp; Diagnostic Protocol</span>
+<span class="font-label-sm text-label-sm text-secondary font-mono" id="proof-parts-badge">Parts Replaced: 2 Components Logged</span>
+</div>
+<div class="p-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant/20 text-on-surface font-body-sm text-body-sm space-y-2" id="proof-work-notes">
+<p class="leading-relaxed">
+1. <strong class="text-primary font-semibold">Arrival &amp; Containment:</strong> Specialist unit arrived on-site at 07:22 UTC. Attached secondary emergency liquid nitrogen cryogenic buffer line to bypass core thermal loss. Stabilized chamber baseline temperature at -74.1°C within 14 minutes.
+</p>
+<p class="leading-relaxed">
+2. <strong class="text-primary font-semibold">Root Cause Identification:</strong> Diagnostic scan confirmed catastrophic micro-valve sticking on Dual-Stage Solenoid Valve [OEM Part #SV-902-CR] caused by moisture buildup within the nitrogen purge cycle.
+</p>
+<p class="leading-relaxed">
+3. <strong class="text-primary font-semibold">Corrective Actions &amp; Part Replacements:</strong> Replaced OEM solenoid assembly with military-grade hermetic valve (#SV-902-CR-MK2). Flushed nitrogen manifold lines, rebuilt dry-seal O-rings, and recalibrated primary thermocouple probe (#TC-A).
+</p>
+<p class="leading-relaxed">
+4. <strong class="text-primary font-semibold">Post-Service Burn-in Test:</strong> Continuous 45-minute temperature recovery curve verified chamber restoration to standard -80.4°C (±0.2°C tolerance). Secondary alarm threshold re-armed and zero leakage registered on mass spectrometer sniff test.
+</p>
+</div>
+</div>
+<!-- Work Completion Proof Media Gallery (Photographic evidence, thermal readings, replaced parts) -->
+<div>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold block mb-2">Work Completion Proof Media &amp; Diagnostic Verification Gallery</span>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="proof-media-gallery">
+<!-- Proof Item 1: Repaired Unit Photo -->
+<div class="relative group rounded-xl overflow-hidden border border-outline-variant/40 bg-surface-container-lowest flex flex-col">
+<div class="h-36 bg-surface-container-highest relative flex items-center justify-center overflow-hidden">
+<!-- Graphical Technical Simulation of Restored Freezer -->
+<div class="absolute inset-0 bg-gradient-to-br from-surface-container-highest to-surface-container flex flex-col items-center justify-center p-3 text-center">
+<div class="w-12 h-12 rounded-xl bg-tertiary/15 border border-tertiary/40 flex items-center justify-center text-tertiary mb-1">
+<span class="material-symbols-outlined text-[28px]">kitchen</span>
+</div>
+<span class="text-on-surface text-xs font-semibold">Unit 04 Restored Front</span>
+<span class="text-[10px] text-tertiary font-mono">Indicator: GREEN (Nominal)</span>
+</div>
+<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-[10px] font-mono text-tertiary flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">camera_alt</span> Photographic Proof #1
+</span>
+</div>
+<div class="p-2.5 bg-surface-container flex flex-col">
+<span class="font-label-sm text-on-surface font-semibold text-[12px]">Restored Cryo-Freezer</span>
+<span class="text-[11px] text-on-surface-variant">Post-repair physical enclosure sealed</span>
+</div>
+</div>
+<!-- Proof Item 2: Thermal Camera Reading Visual -->
+<div class="relative group rounded-xl overflow-hidden border border-outline-variant/40 bg-surface-container-lowest flex flex-col">
+<div class="h-36 bg-surface-container-highest relative flex items-center justify-center overflow-hidden">
+<div class="absolute inset-0 bg-gradient-to-tr from-blue-950 via-teal-900 to-indigo-950 flex flex-col items-center justify-center p-3 text-center">
+<div class="w-12 h-12 rounded-xl bg-primary/20 border border-primary/50 flex items-center justify-center text-primary mb-1">
+<span class="material-symbols-outlined text-[28px]">camera_indoor</span>
+</div>
+<span class="text-white text-xs font-semibold">Thermal FLIR Diagnostic Scan</span>
+<span class="text-[10px] text-primary font-mono font-bold">Delta T: 0.04°C Across Seal</span>
+</div>
+<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-[10px] font-mono text-primary flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">thermostat</span> FLIR IR Scan
+</span>
+</div>
+<div class="p-2.5 bg-surface-container flex flex-col">
+<span class="font-label-sm text-on-surface font-semibold text-[12px]">Thermal Camera Diagnostic</span>
+<span class="text-[11px] text-on-surface-variant">Verified zero cold-air perimeter leak</span>
+</div>
+</div>
+<!-- Proof Item 3: Replaced Sensor Part Photo -->
+<div class="relative group rounded-xl overflow-hidden border border-outline-variant/40 bg-surface-container-lowest flex flex-col">
+<div class="h-36 bg-surface-container-highest relative flex items-center justify-center overflow-hidden">
+<div class="absolute inset-0 bg-gradient-to-br from-surface-container-highest to-surface-container flex flex-col items-center justify-center p-3 text-center">
+<div class="w-12 h-12 rounded-xl bg-secondary-container/40 border border-outline/30 flex items-center justify-center text-secondary mb-1">
+<span class="material-symbols-outlined text-[28px]">valve</span>
+</div>
+<span class="text-on-surface text-xs font-semibold">Defective Solenoid #SV-902</span>
+<span class="text-[10px] text-error font-mono">Micro-valve sticking documented</span>
+</div>
+<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-[10px] font-mono text-secondary flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">settings</span> Replaced Part
+</span>
+</div>
+<div class="p-2.5 bg-surface-container flex flex-col">
+<span class="font-label-sm text-on-surface font-semibold text-[12px]">Defective Valve Tagged</span>
+<span class="text-[11px] text-on-surface-variant">Archived for OEM warranty credit</span>
+</div>
+</div>
+<!-- Proof Item 4: Digital Sign-off Verification -->
+<div class="relative group rounded-xl overflow-hidden border border-tertiary/40 bg-surface-container-lowest flex flex-col">
+<div class="h-36 bg-surface-container-highest relative flex items-center justify-center overflow-hidden">
+<div class="absolute inset-0 bg-gradient-to-br from-surface-container-highest via-surface-container-high to-surface-container flex flex-col items-center justify-center p-2 text-center">
+<div class="w-full max-w-[140px] py-1.5 px-2 bg-surface-container-lowest rounded border border-tertiary/30 mb-1">
+<span class="font-serif italic text-tertiary text-xs tracking-wider font-bold">Elena Rostova, MD</span>
+</div>
+<span class="text-[10px] text-on-surface-variant font-mono">Signature ID: SIG-994021</span>
+<span class="text-[9px] text-tertiary font-mono font-bold">STAMP: ACCEPTED ON SITE</span>
+</div>
+<span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-[10px] font-mono text-tertiary flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]" style="font-variation-settings: 'FILL' 1;">draw</span> Sign-Off Verified
+</span>
+</div>
+<div class="p-2.5 bg-surface-container flex flex-col">
+<span class="font-label-sm text-on-surface font-semibold text-[12px]">Department Chair Sign-Off</span>
+<span class="text-[11px] text-tertiary font-medium">Work signed off by Dr. E. Rostova</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 4. Tamper-Proof Audit & Legal Cryptographic Seal -->
+<div class="p-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex flex-col sm:flex-row items-center justify-between gap-3 text-label-sm">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-tertiary/15 text-tertiary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">encrypted</span>
+</div>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface text-[12px]">CampusResolve Sovereign Cryptographic Seal</span>
+<span class="text-[11px] text-on-surface-variant">Autonomous SHA-256 ledger proof anchored at UTC block 1,489,102. Fully compliant with Campus Operations Protocol Standard v4.</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="px-2.5 py-1 rounded bg-surface-container-high text-tertiary font-mono text-[11px] border border-tertiary/30 font-semibold">
+SHA256: d84a91c0e3...fe721a
+</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Dossier Modal Footer Controls -->
+<div class="px-6 py-4 bg-surface-container border-t border-outline-variant/30 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+<div class="flex items-center gap-2 text-label-sm font-label-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-primary text-[18px]">security</span>
+<span>Immutable Audit Trail: Changes to this ticket require sovereign level clearance.</span>
+</div>
+<div class="flex items-center gap-2.5">
+<button class="px-4 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md transition-colors" onclick="closeDossierModal()">
+Close Dossier
+</button>
+<button class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md shadow-md transition-all flex items-center gap-1.5" onclick="downloadSingleDossierPDF()">
+<span class="material-symbols-outlined text-[18px]">download_done</span>
+<span>Export Signed Dossier (.PDF)</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Live Client-Side JavaScript for Real-Time Filters, Excel/CSV Download, and Interactive Feedback -->
+<script>
+  // 1. Master Ticket Database for Deep High-Fidelity Dossier Modal Inspection
+  const TICKET_DOSSIER_DATABASE = {
+    "CR-8619": {
+      id: "CR-8619",
+      campus: "Downtown Med",
+      location: "Anatomy Wing 3B Refrigeration Unit 04",
+      zone: "Zone 04 (Bio-Medical Wing)",
+      issueTitle: "Cryogenic Freezer Thermal Threshold Alert",
+      category: "Lab Safety & Hazmat",
+      categoryIcon: "severe_cold",
+      priority: "Emergency",
+      channel: "Faculty Emergency Mobile App",
+      reporter: "Dr. Elena Rostova",
+      role: "Pathology Chair & Research Dir.",
+      contact: "e.rostova@med.campus.edu",
+      phone: "+1 (555) 019-4822 (Ext 104)",
+      timestamp: "24-Oct-2024 07:12:05 UTC",
+      timeAgo: "3h 48m ago",
+      status: "In Progress", // can preview both
+      leadTech: "Alex Rivera (Lead Cryo)",
+      badge: "Badge #TEC-409 • Grade V Specialist",
+      squad: "CryoTech Specialist Squad 4",
+      slaMax: "4 Hours (Emergency Critical)",
+      slaResolution: "2h 14m (Completed)",
+      slaMet: true,
+      currentTemp: "-80.4°C",
+      hash: "0x8f2c949a21b4fe88d0119cba002e1b109e4a37",
+      issueDescription: "Primary cryopreservation freezer chamber #4 alarm triggered at 07:11 UTC. Internal core temperature spiked from nominal -80.0°C to -67.2°C within 18 minutes due to primary solenoid valve compression lock. Contains fragile neural tissue specimens from the NIH grant study. Immediate specialist cryo-technician dispatch mandatory before thermal breach threshold (-60°C).",
+      proofSummary: "1. Arrival & Containment: Attached liquid nitrogen secondary buffer line at 07:22 UTC. Baseline temperature stabilized at -74.1°C.\n2. Root Cause: Confirmed catastrophic micro-valve sticking on Dual-Stage Solenoid Valve [OEM Part #SV-902-CR] caused by moisture buildup within the nitrogen purge cycle.\n3. Part Replacement: Replaced OEM solenoid assembly with military-grade hermetic valve (#SV-902-CR-MK2). Rebuilt dry-seal O-rings and recalibrated primary thermocouple probe (#TC-A).\n4. Post-Service Burn-in Test: 45-minute temperature recovery curve verified chamber restoration to standard -80.4°C (±0.2°C tolerance).",
+      proofResolvedTime: "24-Oct-2024 09:26:12 UTC",
+      signOffBy: "Dr. Elena Rostova, MD (Department Chair)"
+    },
+    "CR-9042": {
+      id: "CR-9042",
+      campus: "North Campus",
+      location: "Science Complex 402 - East Electrical Substation",
+      zone: "Zone 01 (North Sciences)",
+      issueTitle: "Main Transformer Smoke & Surge",
+      category: "Electrical Hazard",
+      categoryIcon: "bolt",
+      priority: "Emergency",
+      channel: "Creator Central Alert Webhook",
+      reporter: "Alexandria Chen",
+      role: "Doctoral Researcher & Lab Safety Monitor",
+      contact: "a.chen@sci.northcampus.edu",
+      phone: "+1 (555) 012-9981",
+      timestamp: "24-Oct-2024 10:48:15 UTC",
+      timeAgo: "12m ago",
+      status: "Pending Escalation",
+      leadTech: "Alex Rivera (On Route)",
+      badge: "Badge #TEC-409 • Heavy Grid Lead",
+      squad: "North Heavy Electric Team",
+      slaMax: "30 Minutes (Critical Fire/Smoke)",
+      slaResolution: "Under Rapid Triage (12m elapsed)",
+      slaMet: true,
+      currentTemp: "41.0°C (Transformer Core)",
+      hash: "0x11b402cf893e110499ab11438901ae4f81",
+      issueDescription: "Audible arcing followed by dense white electrical smoke reported emerging from 480V step-down transformer breaker box T-4. Automatic fire suppression pre-action alarm triggered in room 402. Emergency shutdown switch engaged by lab monitor.",
+      proofSummary: "Dispatched heavy electrical rapid response team with high-voltage PPE. Main circuit breaker isolated at building master substation. Thermographic inspection underway to verify arc extinguishment before capacitor discharge.",
+      proofResolvedTime: "In-Progress Dispatch",
+      signOffBy: "Alex Rivera (Lead)"
+    },
+    "CR-8740": {
+      id: "CR-8740",
+      campus: "East Hub",
+      location: "Student Commons Level 2 Restroom & HVAC Plenum",
+      zone: "Zone 03 (East Innovation)",
+      issueTitle: "Chilled Water Pipe Leakage & Ceiling Sag",
+      category: "Plumbing & Utilities",
+      categoryIcon: "water_damage",
+      priority: "High",
+      channel: "Student Union Direct Dispatch",
+      reporter: "Liam K. O'Connor",
+      role: "Student Union Representative",
+      contact: "l.oconnor@studentunion.org",
+      phone: "+1 (555) 018-7712",
+      timestamp: "24-Oct-2024 08:15:22 UTC",
+      timeAgo: "Completed in 1h 45m",
+      status: "Resolved",
+      leadTech: "Sarah Jenkins",
+      badge: "Badge #TEC-114 • Master Plumber",
+      squad: "East Utility & Hydraulics Squad",
+      slaMax: "6 Hours",
+      slaResolution: "1h 45m (Resolved)",
+      slaMet: true,
+      currentTemp: "Ambient 21.0°C",
+      hash: "0x33e89a01f7823b1029c48891002deba81",
+      issueDescription: "Pressurized chilled water loop coupler ruptured above ceiling drywall in Level 2 study hall. Continuous water flow threatening acoustic tiles and floor carpet.",
+      proofSummary: "1. Isolated section valve V-12B within 8 minutes of dispatch.\n2. Replaced cracked 2-inch PVC union with reinforced Schedule 80 copper flange.\n3. Pressure tested line to 90 PSI with zero leakage.\n4. Damaged ceiling tiles removed and industrial dehumidifiers placed.",
+      proofResolvedTime: "24-Oct-2024 10:00:22 UTC",
+      signOffBy: "Sarah Jenkins & Liam O'Connor"
+    },
+    "CR-8821": {
+      id: "CR-8821",
+      campus: "South Tech",
+      location: "Turing Lab 104",
+      zone: "Zone 02 (South Tech)",
+      issueTitle: "Smart Board Touchscreen Calibration Fault",
+      category: "IT & Audio Visual",
+      categoryIcon: "devices",
+      priority: "Low",
+      channel: "Faculty Ticketing Portal",
+      reporter: "Prof. Alan Grant",
+      role: "Faculty (Computer Science)",
+      contact: "a.grant@cs.southtech.edu",
+      phone: "+1 (555) 014-6632",
+      timestamp: "24-Oct-2024 09:30:00 UTC",
+      timeAgo: "1h 30m ago",
+      status: "In Progress",
+      leadTech: "Marcus Vance",
+      badge: "Badge #TEC-203 • AV & Network Specialist",
+      squad: "South IT & Optic Field Unit",
+      slaMax: "24 Hours",
+      slaResolution: "Work Order Active",
+      slaMet: true,
+      currentTemp: "Normal",
+      hash: "0x44fa78832b89001ea74839bc00192eab5",
+      issueDescription: "Projector touch overlay in Turing 104 is exhibiting 8cm parallax cursor drift, disrupting lecture code demonstrations.",
+      proofSummary: "Reinstalled firmware v4.18 on interactive display, recalibrated 9-point optical grid sensors. Testing in progress.",
+      proofResolvedTime: "Work In Progress",
+      signOffBy: "Marcus Vance (Tech)"
+    },
+    "CR-8520": {
+      id: "CR-8520",
+      campus: "North Campus",
+      location: "East Gate Access Barrier #2",
+      zone: "Zone 01 (North Campus)",
+      issueTitle: "RFID Gate Arm Hydraulic Motor Failure",
+      category: "Infrastructure",
+      categoryIcon: "door_front",
+      priority: "Medium",
+      channel: "Campus Security Radio Ops",
+      reporter: "Captain B. Hayes",
+      role: "Campus Security Commander",
+      contact: "b.hayes@security.campus.edu",
+      phone: "+1 (555) 011-8844",
+      timestamp: "23-Oct-2024 23:20:00 UTC",
+      timeAgo: "Completed in 42m",
+      status: "Resolved",
+      leadTech: "David Kim",
+      badge: "Badge #TEC-088 • Heavy Machinery Lead",
+      squad: "North Heavy Ops",
+      slaMax: "4 Hours",
+      slaResolution: "42m (Resolved)",
+      slaMet: true,
+      currentTemp: "Nominal",
+      hash: "0x9923bb00a12cf49102837bc810029384",
+      issueDescription: "Hydraulic lift cylinder jammed mid-extension at East Gate, blocking ingress of transit shuttle buses.",
+      proofSummary: "Hydraulic pressure bleed completed. Solenoid bypass reset and fluid replenished with synthetic ISO-46. Barrier cycle tested 25 times successfully.",
+      proofResolvedTime: "24-Oct-2024 00:02:00 UTC",
+      signOffBy: "Captain B. Hayes (Security)"
+    },
+    "CR-8412": {
+      id: "CR-8412",
+      campus: "South Tech",
+      location: "Server Room Alpha Rack 18",
+      zone: "Zone 02 (South Tech)",
+      issueTitle: "Core Fiber Switch 10G Uplink Offline",
+      category: "IT & Network",
+      categoryIcon: "router",
+      priority: "High",
+      channel: "Auto Telemetry SNMP Monitoring",
+      reporter: "Auto Telemetry Agent",
+      role: "SNMP Node Monitor Daemon",
+      contact: "snmp-daemon@ops.southtech.edu",
+      phone: "Automated Syslog Alert",
+      timestamp: "23-Oct-2024 18:14:50 UTC",
+      timeAgo: "Completed in 28m",
+      status: "Resolved",
+      leadTech: "Network Core Squad",
+      badge: "Badge #TEC-501 • Network Architecture",
+      squad: "Network Core Squad",
+      slaMax: "1 Hour",
+      slaResolution: "28m (Resolved)",
+      slaMet: true,
+      currentTemp: "19.5°C",
+      hash: "0x12389aa102847cbb019483726618392",
+      issueDescription: "Loss of light signal on SFP+ transceiver port 48 connecting Server Room Alpha to North Core Spine.",
+      proofSummary: "Swapped damaged duplex LC multimode patch cable with laser-optimized OM4 cord. Cleaned ferrule with dry cassette cleaner. Uplink restored with 0 packet loss.",
+      proofResolvedTime: "23-Oct-2024 18:42:50 UTC",
+      signOffBy: "SysAdmin Verification Lead"
+    },
+    "CR-8201": {
+      id: "CR-8201",
+      campus: "East Hub",
+      location: "Main Auditorium Rooftop AHU-3",
+      zone: "Zone 03 (East Innovation)",
+      issueTitle: "Air Handling Unit Trip & Temperature Fluctuation",
+      category: "HVAC Infrastructure",
+      categoryIcon: "mode_fan",
+      priority: "Medium",
+      channel: "Operations Staff Web Portal",
+      reporter: "Facility Lead J. Morales",
+      role: "Operations Staff",
+      contact: "j.morales@facilities.easthub.edu",
+      phone: "+1 (555) 016-3392",
+      timestamp: "23-Oct-2024 14:40:10 UTC",
+      timeAgo: "Yesterday",
+      status: "In Progress",
+      leadTech: "HVAC Team 2",
+      badge: "Badge #TEC-312 • Climate Control",
+      squad: "HVAC Team 2",
+      slaMax: "8 Hours",
+      slaResolution: "Under Diagnostics",
+      slaMet: true,
+      currentTemp: "23.8°C",
+      hash: "0x77ba91024883bb19028472918827364",
+      issueDescription: "Variable frequency drive on supply fan motor reporting phase imbalance error F-003, cycling off during peak heat hours.",
+      proofSummary: "Checked motor winding resistance and tightened terminal connections on inverter board. Monitoring thermal readings during scheduled lecture block.",
+      proofResolvedTime: "Active Work Order",
+      signOffBy: "HVAC Supervisor"
+    }
+  };
+
+  let currentActiveTicket = "CR-8619";
+
+  // Function to Open the High-Fidelity Complaint & Proof Dossier Modal
+  function openDossierModal(ticketId = "CR-8619") {
+    const data = TICKET_DOSSIER_DATABASE[ticketId] || TICKET_DOSSIER_DATABASE["CR-8619"];
+    currentActiveTicket = ticketId;
+
+    // Populate Modal Elements
+    const titleEl = document.getElementById('dossier-ticket-id');
+    if (titleEl) titleEl.innerText = `#${data.id}`;
+
+    const badgeEl = document.getElementById('dossier-header-badge');
+    if (badgeEl) {
+      badgeEl.innerText = data.priority;
+      if (data.priority === 'Emergency') {
+        badgeEl.className = 'px-2.5 py-0.5 rounded-full text-label-sm font-label-sm font-semibold uppercase tracking-wider bg-error-container text-on-error-container border border-error/30';
+      } else if (data.priority === 'High') {
+        badgeEl.className = 'px-2.5 py-0.5 rounded-full text-label-sm font-label-sm font-semibold uppercase tracking-wider bg-secondary-container text-on-secondary-container';
+      } else {
+        badgeEl.className = 'px-2.5 py-0.5 rounded-full text-label-sm font-label-sm font-semibold uppercase tracking-wider bg-surface-container-highest text-secondary';
+      }
+    }
+
+    const campusTag = document.getElementById('dossier-campus-tag');
+    if (campusTag) campusTag.innerHTML = `<span class="material-symbols-outlined text-[14px]">location_on</span> ${data.campus}`;
+
+    const timestampTag = document.getElementById('dossier-timestamp-tag');
+    if (timestampTag) timestampTag.innerText = `Logged: ${data.timestamp}`;
+
+    const channelBadge = document.getElementById('dossier-channel-badge');
+    if (channelBadge) channelBadge.innerText = `Channel: ${data.channel}`;
+
+    const reporterName = document.getElementById('dossier-reporter-name');
+    if (reporterName) reporterName.innerText = data.reporter;
+
+    const reporterRole = document.getElementById('dossier-reporter-role');
+    if (reporterRole) reporterRole.innerText = data.role;
+
+    const reporterContact = document.getElementById('dossier-reporter-contact');
+    if (reporterContact) reporterContact.innerText = data.contact;
+
+    const locMain = document.getElementById('dossier-location-main');
+    if (locMain) locMain.innerText = `${data.campus} — ${data.zone}`;
+
+    const locSub = document.getElementById('dossier-location-sub');
+    if (locSub) locSub.innerText = data.location;
+
+    const categoryBadge = document.getElementById('dossier-category-badge');
+    if (categoryBadge) {
+      categoryBadge.innerHTML = `<span class="material-symbols-outlined text-[16px]">${data.categoryIcon}</span> ${data.category}`;
+    }
+
+    const issueDesc = document.getElementById('dossier-issue-desc');
+    if (issueDesc) issueDesc.innerText = `"${data.issueDescription}"`;
+
+    const leadTech = document.getElementById('dossier-lead-tech');
+    if (leadTech) leadTech.innerText = data.leadTech;
+
+    const techBadge = document.getElementById('dossier-tech-badge');
+    if (techBadge) techBadge.innerText = data.badge;
+
+    const squadUnit = document.getElementById('dossier-squad-unit');
+    if (squadUnit) squadUnit.innerText = data.squad;
+
+    const resolutionTime = document.getElementById('dossier-resolution-time');
+    if (resolutionTime) resolutionTime.innerText = data.slaResolution;
+
+    const auditHash = document.getElementById('dossier-audit-hash');
+    if (auditHash) auditHash.innerText = data.hash;
+
+    const closedTime = document.getElementById('proof-closed-timestamp');
+    if (closedTime) closedTime.innerText = `Timestamp: ${data.proofResolvedTime}`;
+
+    // Stepper updates
+    const stepTime1 = document.getElementById('step-time-1');
+    if (stepTime1) stepTime1.innerText = data.timestamp.split(' ')[1] + ' UTC';
+
+    // Show Modal Animation
+    const modal = document.getElementById('complaint-dossier-modal');
+    const dialog = document.getElementById('dossier-modal-dialog');
+    if (modal && dialog) {
+      modal.classList.remove('opacity-0', 'pointer-events-none');
+      modal.classList.add('opacity-100', 'pointer-events-auto');
+      dialog.classList.remove('scale-95');
+      dialog.classList.add('scale-100');
+    }
+
+    // Set initial preview state based on ticket status
+    if (data.status === 'Resolved') {
+      setDossierProofState('resolved');
+    } else {
+      setDossierProofState('resolved'); // default to showing full proof capabilities as requested!
+    }
+  }
+
+  // Close Modal Handler
+  function closeDossierModal() {
+    const modal = document.getElementById('complaint-dossier-modal');
+    const dialog = document.getElementById('dossier-modal-dialog');
+    if (modal && dialog) {
+      modal.classList.remove('opacity-100', 'pointer-events-auto');
+      modal.classList.add('opacity-0', 'pointer-events-none');
+      dialog.classList.remove('scale-100');
+      dialog.classList.add('scale-95');
+    }
+  }
+
+  // Toggle between in-progress work order view and resolved proof view
+  function setDossierProofState(state) {
+    const btnInProg = document.getElementById('btn-toggle-in-progress');
+    const btnResolved = document.getElementById('btn-toggle-resolved');
+    const proofContainer = document.getElementById('proof-container-section');
+
+    if (state === 'in-progress') {
+      if (btnInProg) btnInProg.className = 'px-2.5 py-1 rounded bg-primary text-on-primary font-medium transition-colors';
+      if (btnResolved) btnResolved.className = 'px-2.5 py-1 rounded transition-colors text-on-surface-variant hover:text-on-surface';
+      if (proofContainer) {
+        proofContainer.classList.add('opacity-60');
+      }
+    } else {
+      if (btnInProg) btnInProg.className = 'px-2.5 py-1 rounded transition-colors text-on-surface-variant hover:text-on-surface';
+      if (btnResolved) btnResolved.className = 'px-2.5 py-1 rounded bg-primary text-on-primary font-medium transition-colors';
+      if (proofContainer) {
+        proofContainer.classList.remove('opacity-60');
+      }
+    }
+  }
+
+  // Mock Export / PDF download helper
+  function downloadSingleDossierPDF() {
+    if (typeof showToast === 'function') {
+      showToast(`Generating signed sovereign PDF dossier for #${currentActiveTicket}...`, 'info');
+      setTimeout(() => {
+        showToast(`Dossier #${currentActiveTicket}_Verified_Resolution_Proof.pdf generated successfully`, 'success');
+      }, 900);
+    } else {
+      alert(`Exporting verified PDF for #${currentActiveTicket}`);
+    }
+  }
+
+  function printDossierMock() {
+    window.print();
+  }
+
+  // Expose to window for inline onclick handlers
+  window.openDossierModal = openDossierModal;
+  window.closeDossierModal = closeDossierModal;
+  window.setDossierProofState = setDossierProofState;
+  window.downloadSingleDossierPDF = downloadSingleDossierPDF;
+  window.printDossierMock = printDossierMock;
+
+  (function initDashboardEngine() {
+    // 1. Toast Notification Helper
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      const bgClass = type === 'success' ? 'bg-tertiary-container text-on-tertiary-container' : 
+                      type === 'error' ? 'bg-error-container text-on-error-container' : 
+                      'bg-surface-container-highest text-on-surface';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 transition-all duration-300 transform translate-y-4 opacity-0 ${bgClass}`;
+      
+      const icon = type === 'success' ? 'check_circle' : type === 'error' ? 'error' : 'info';
+      toast.innerHTML = `
+        <span class="material-symbols-outlined text-[18px]">${icon}</span>
+        <span class="font-body-sm text-body-sm font-medium">${message}</span>
+      `;
+
+      container.appendChild(toast);
+
+      // Animate In
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-4', 'opacity-0');
+      });
+
+      // Remove after 3.5 seconds
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+    window.showToast = showToast;
+
+    // 2. Comprehensive Master CSV Dataset representing all campus records
+    const masterRecords = [
+      { id: "CR-9042", campus: "North Campus", location: "Science Complex 402", issue: "Main Transformer Smoke & Surge", category: "Electrical", reporter: "Alexandria Chen", role: "Doctoral Researcher", date: "2024-10-24 10:48:15", status: "Pending Escalation", priority: "Emergency", technician: "Alex Rivera (Lead)" },
+      { id: "CR-8821", campus: "South Tech", location: "Turing Lab 104", issue: "Smart Board Touchscreen Calibration Fault", category: "IT & Network", reporter: "Prof. Alan Grant", role: "Faculty (Comp Sci)", date: "2024-10-24 09:30:00", status: "In Progress", priority: "Low", technician: "Marcus Vance" },
+      { id: "CR-8740", campus: "East Hub", location: "Student Commons Level 2", issue: "Chilled Water Pipe Leakage & Ceiling Sag", category: "Plumbing", reporter: "Liam K. O'Connor", role: "Student Union Rep", date: "2024-10-24 08:15:22", status: "Resolved", priority: "High", technician: "Sarah Jenkins" },
+      { id: "CR-8619", campus: "Downtown Med", location: "Anatomy Wing 3B Refrigeration", issue: "Cryogenic Freezer Thermal Threshold Alert", category: "Safety & Hazmat", reporter: "Dr. Elena Rostova", role: "Pathology Chair", date: "2024-10-24 07:12:05", status: "In Progress", priority: "Emergency", technician: "CryoTech Specialist Squad" },
+      { id: "CR-8520", campus: "North Campus", location: "East Gate Access Barrier #2", issue: "RFID Gate Arm Hydraulic Motor Failure", category: "Infrastructure", reporter: "Captain B. Hayes", role: "Campus Security", date: "2024-10-23 23:20:00", status: "Resolved", priority: "Medium", technician: "David Kim" },
+      { id: "CR-8412", campus: "South Tech", location: "Server Room Alpha", issue: "Core Fiber Switch 10G Uplink Offline", category: "IT & Network", reporter: "Auto Telemetry Agent", role: "SNMP Node Monitor", date: "2024-10-23 18:14:50", status: "Resolved", priority: "High", technician: "Network Core Squad" },
+      { id: "CR-8201", campus: "East Hub", location: "Main Auditorium", issue: "Air Handling Unit Trip & Temperature Fluctuation", category: "HVAC", reporter: "Facility Lead J. Morales", role: "Operations Staff", date: "2024-10-23 14:40:10", status: "In Progress", priority: "Medium", technician: "HVAC Team 2" },
+      { id: "CR-8109", campus: "Downtown Med", location: "Pharmacology Cleanroom 12", issue: "HEPA Filter Differential Pressure Alarm", category: "Safety & Hazmat", reporter: "Dr. Kenji Sato", role: "Clinical Lead", date: "2024-10-23 12:15:00", status: "Resolved", priority: "High", technician: "Clean Air Cert Squad" },
+      { id: "CR-8004", campus: "North Campus", location: "Graduate Housing Tower C", issue: "Elevator B Speed Governor False Brake Trigger", category: "Infrastructure", reporter: "Maya Lin", role: "Resident Advisor", date: "2024-10-23 09:05:44", status: "Resolved", priority: "Emergency", technician: "Otis Vertical Mobility" },
+      { id: "CR-7921", campus: "South Tech", location: "Robotics Testing Bay", issue: "Emergency Eyewash Station Pressure Fluctuation", category: "Plumbing", reporter: "Devon Reed", role: "Lab Safety Officer", date: "2024-10-22 16:32:00", status: "Resolved", priority: "Medium", technician: "Sarah Jenkins" }
+    ];
+
+    // 3. Export to CSV / Excel Generator (.csv compatible with Excel)
+    function downloadCSV(dataArray, filename = "CampusResolve_Master_Complaint_Ledger.csv") {
+      if (!dataArray || !dataArray.length) {
+        showToast("No data to export", "error");
+        return;
+      }
+
+      const headers = ["Ticket ID", "Campus", "Location", "Issue Description", "Category", "Reported By", "Reporter Role", "Timestamp", "Status", "Priority", "Assigned Technician"];
+      
+      const csvRows = [];
+      csvRows.push(headers.join(","));
+
+      dataArray.forEach(item => {
+        const values = [
+          `"${item.id}"`,
+          `"${item.campus.replace(/"/g, '""')}"`,
+          `"${item.location.replace(/"/g, '""')}"`,
+          `"${item.issue.replace(/"/g, '""')}"`,
+          `"${item.category.replace(/"/g, '""')}"`,
+          `"${item.reporter.replace(/"/g, '""')}"`,
+          `"${item.role.replace(/"/g, '""')}"`,
+          `"${item.date}"`,
+          `"${item.status.replace(/"/g, '""')}"`,
+          `"${item.priority.replace(/"/g, '""')}"`,
+          `"${item.technician.replace(/"/g, '""')}"`
+        ];
+        csvRows.push(values.join(","));
+      });
+
+      const csvString = csvRows.join("\r\n");
+      const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast(`Excel / CSV exported successfully (${dataArray.length} records)`, "success");
+    }
+
+    // Bind Live Export Buttons
+    const exportBtn1 = document.getElementById('btn-export-csv');
+    if (exportBtn1) {
+      exportBtn1.addEventListener('click', () => {
+        downloadCSV(masterRecords, `CampusResolve_Consolidated_Ledger_${new Date().toISOString().slice(0,10)}.csv`);
+      });
+    }
+
+    const exportBtn2 = document.getElementById('btn-export-table');
+    if (exportBtn2) {
+      exportBtn2.addEventListener('click', () => {
+        downloadCSV(masterRecords, `CampusResolve_Filtered_Ledger_${new Date().toISOString().slice(0,10)}.csv`);
+      });
+    }
+
+    // 4. Quick Actions (Sync, Audit, Broadcast, Snapshot)
+    const syncBtn = document.getElementById('btn-sync');
+    if (syncBtn) {
+      syncBtn.addEventListener('click', () => {
+        const icon = document.getElementById('sync-icon');
+        if (icon) icon.classList.add('animate-spin');
+        showToast("Synchronizing real-time telemetry from all 4 campus IoT nodes...", "info");
+        setTimeout(() => {
+          if (icon) icon.classList.remove('animate-spin');
+          showToast("Sync complete: All 4 campus nodes are at zero drift", "success");
+        }, 1200);
+      });
+    }
+
+    const auditBtn = document.getElementById('btn-audit');
+    if (auditBtn) {
+      auditBtn.addEventListener('click', () => {
+        showToast("Generating comprehensive sovereign audit manifest (SHA-256)...", "info");
+        setTimeout(() => {
+          showToast("Audit Report generated: 1,428 verified immutable records", "success");
+        }, 1400);
+      });
+    }
+
+    const broadcastBtn = document.getElementById('btn-send-broadcast');
+    if (broadcastBtn) {
+      broadcastBtn.addEventListener('click', () => {
+        const msg = document.getElementById('broadcast-msg');
+        if (msg && msg.value.trim()) {
+          showToast(`Broadcast dispatched to all campus maintenance command nodes`, "success");
+          msg.value = "";
+        } else {
+          showToast("Please enter an administrative broadcast message first", "error");
+        }
+      });
+    }
+
+    const snapshotBtn = document.getElementById('btn-manual-snapshot');
+    if (snapshotBtn) {
+      snapshotBtn.addEventListener('click', () => {
+        showToast("Ledger snapshot created & verified on cold storage", "success");
+      });
+    }
+
+    // 5. Checkbox Bulk Selection Micro-interactions
+    const masterSelect = document.getElementById('master-select-all');
+    const rowCheckboxes = document.querySelectorAll('.ticket-row-check');
+
+    if (masterSelect) {
+      masterSelect.addEventListener('change', (e) => {
+        rowCheckboxes.forEach(cb => cb.checked = e.target.checked);
+        if (e.target.checked) {
+          showToast(`Selected all ${rowCheckboxes.length} visible complaints`, "info");
+        }
+      });
+    }
+
+    // Bulk Reassign Action
+    const bulkReassignBtn = document.getElementById('btn-bulk-assign');
+    if (bulkReassignBtn) {
+      bulkReassignBtn.addEventListener('click', () => {
+        const selected = Array.from(rowCheckboxes).filter(cb => cb.checked).length;
+        if (selected === 0) {
+          showToast("Select at least one complaint ticket from the ledger to reassign", "error");
+        } else {
+          showToast(`Reassigned ${selected} tickets to Primary On-Call Dispatch Squad`, "success");
+        }
+      });
+    }
+
+    // 6. Interactive Filter Triggers
+    const filterInput = document.getElementById('filter-search');
+    const campusSelect = document.getElementById('filter-campus');
+    const statusSelect = document.getElementById('filter-status');
+    const prioritySelect = document.getElementById('filter-priority');
+    const categorySelect = document.getElementById('filter-category');
+    const quickCampusSelect = document.getElementById('quick-campus-filter');
+    const urgentQuick = document.getElementById('filter-urgent-quick');
+    const resetFiltersBtn = document.getElementById('reset-filters-btn');
+
+    function filterTable() {
+      const query = (filterInput?.value || "").toLowerCase();
+      const campusVal = (campusSelect?.value || "ALL").toLowerCase();
+      const statusVal = (statusSelect?.value || "ALL").toLowerCase();
+      const rows = document.querySelectorAll('#complaints-table-body tr');
+
+      let visibleCount = 0;
+
+      rows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        const matchesQuery = !query || text.includes(query);
+        const matchesCampus = campusVal === "all" || text.includes(campusVal);
+        const matchesStatus = statusVal === "all" || text.includes(statusVal);
+
+        if (matchesQuery && matchesCampus && matchesStatus) {
+          row.style.display = "";
+          visibleCount++;
+        } else {
+          row.style.display = "none";
+        }
+      });
+
+      const badge = document.getElementById('active-record-badge');
+      if (badge) {
+        badge.innerText = `${visibleCount} Records Matching Filter`;
+      }
+    }
+
+    if (filterInput) filterInput.addEventListener('input', filterTable);
+    if (campusSelect) campusSelect.addEventListener('change', filterTable);
+    if (statusSelect) statusSelect.addEventListener('change', filterTable);
+
+    if (quickCampusSelect) {
+      quickCampusSelect.addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (campusSelect) {
+          campusSelect.value = val === "NORTH" ? "North Campus" :
+                               val === "SOUTH" ? "South Tech" :
+                               val === "EAST" ? "East Hub" :
+                               val === "DOWNTOWN" ? "Downtown Med" : "ALL";
+          filterTable();
+        }
+      });
+    }
+
+    if (urgentQuick) {
+      urgentQuick.addEventListener('click', () => {
+        if (statusSelect) statusSelect.value = "Pending Escalation";
+        filterTable();
+        showToast("Filtered view to Urgent & Breached escalations", "info");
+      });
+    }
+
+    if (resetFiltersBtn) {
+      resetFiltersBtn.addEventListener('click', () => {
+        if (filterInput) filterInput.value = "";
+        if (campusSelect) campusSelect.value = "ALL";
+        if (statusSelect) statusSelect.value = "ALL";
+        if (prioritySelect) prioritySelect.value = "ALL";
+        if (categorySelect) categorySelect.value = "ALL";
+        if (quickCampusSelect) quickCampusSelect.value = "ALL";
+        filterTable();
+        showToast("All filters reset", "info");
+      });
+    }
+
+    // Refresh Table Button
+    const refreshTableBtn = document.getElementById('btn-refresh-table');
+    if (refreshTableBtn) {
+      refreshTableBtn.addEventListener('click', () => {
+        showToast("Stream refreshed: Zero new unhandled anomalies", "success");
+      });
+    }
+
+    // Attach click listeners to all rows to open dossier
+    const allRows = document.querySelectorAll('#complaints-table-body tr');
+    allRows.forEach(row => {
+      row.addEventListener('click', () => {
+        const ticketId = row.dataset.ticket || "CR-8619";
+        openDossierModal(ticketId);
+      });
+    });
+
+    // Close dossier on modal backdrop click
+    const dossierModal = document.getElementById('complaint-dossier-modal');
+    if (dossierModal) {
+      dossierModal.addEventListener('click', (e) => {
+        if (e.target === dossierModal) {
+          closeDossierModal();
+        }
+      });
+    }
+
+    // Close on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeDossierModal();
+        toggleNotifications(false);
+      }
+    });
+  })();
+</script></main><footer class="w-full bg-surface-container-lowest py-space-lg"><div class="w-full px-gutter flex flex-col sm:flex-row items-center justify-between gap-space-md text-on-surface-variant font-label-sm text-label-sm"><div class="flex items-center gap-space-md"><span>© 2025 CampusResolve Core Infrastructure. All rights reserved.</span><span class="hidden md:inline-block text-outline-variant">|</span><span class="hidden md:inline-block">Authorized Personnel Portal</span></div><div class="flex items-center gap-space-lg"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-tertiary"></span><span>Network Status: Optimal</span></div><div class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container text-secondary font-label-sm text-label-sm"><span class="material-symbols-outlined text-tertiary text-[14px]">verified</span><span>Operational SLA: 99.98%</span></div></div></div></footer>
+<div class="fixed inset-0 bg-background/70 backdrop-blur-sm z-50 transition-opacity duration-300 opacity-0 pointer-events-none" id="notifications-backdrop" onclick="toggleNotifications(false)"></div><aside aria-label="Notifications Panel" class="fixed top-0 right-0 h-full w-full sm:w-[440px] max-w-full bg-surface-container-low border-l border-outline-variant/30 shadow-2xl z-50 flex flex-col transform translate-x-full transition-transform duration-300 ease-in-out" id="notifications-drawer"><div class="p-space-md border-b border-outline-variant/20 bg-surface-container flex flex-col gap-3"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary text-[22px]">notifications_active</span><h2 class="font-headline-sm text-headline-sm text-on-surface">Notifications</h2><span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-semibold" id="unread-count-badge">4 New</span></div><div class="flex items-center gap-1"><button class="text-xs text-primary hover:underline px-2 py-1 rounded hover:bg-surface-container-high transition-colors" onclick="markAllNotificationsRead()">Mark all read</button><button aria-label="Close Drawer" class="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" onclick="toggleNotifications(false)"><span class="material-symbols-outlined text-[20px]">close</span></button></div></div><div class="flex items-center gap-1.5"><button class="px-3 py-1 rounded-lg text-label-sm font-label-sm bg-primary text-on-primary font-medium transition-all" id="filter-pill-all" onclick="filterDrawerItems('all')">All (4)</button><button class="px-3 py-1 rounded-lg text-label-sm font-label-sm bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-all" id="filter-pill-alerts" onclick="filterDrawerItems('alert')">Alerts (2)</button><button class="px-3 py-1 rounded-lg text-label-sm font-label-sm bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-all" id="filter-pill-system" onclick="filterDrawerItems('system')">System (2)</button></div></div><div class="flex-1 overflow-y-auto divide-y divide-outline-variant/15" id="notifications-list"><div class="p-space-md hover:bg-surface-container transition-colors flex gap-3 group relative notification-item" data-type="alert"><div class="w-9 h-9 rounded-xl bg-error-container/40 text-error flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[20px]">crisis_alert</span></div><div class="flex flex-col gap-1 flex-1 min-w-0"><div class="flex items-center justify-between gap-1"><span class="px-1.5 py-0.5 rounded bg-error-container/40 text-error font-label-sm text-label-sm font-semibold uppercase">Breach Risk</span><span class="text-[11px] text-error font-medium">12m ago</span></div><h4 class="font-medium text-sm text-on-surface truncate">#CR-9042 Transformer Surge</h4><p class="text-xs text-on-surface-variant line-clamp-2">North Campus Science Complex 402 - SLA threshold breached (15m elapsed without lead technician acknowledgement).</p><div class="flex items-center gap-2 mt-2"><button class="px-2.5 py-1 rounded bg-error text-on-error font-label-sm text-label-sm hover:opacity-90 transition-opacity" onclick="alert('Escalating #CR-9042 to Central Ops')">Force Escalation</button><button class="px-2.5 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm hover:bg-surface-container-highest transition-colors" onclick="openDossierModal('CR-9042')">Review Ticket</button></div></div></div><div class="p-space-md hover:bg-surface-container transition-colors flex gap-3 group relative notification-item" data-type="alert"><div class="w-9 h-9 rounded-xl bg-error-container/40 text-error flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[20px]">severe_cold</span></div><div class="flex flex-col gap-1 flex-1 min-w-0"><div class="flex items-center justify-between gap-1"><span class="px-1.5 py-0.5 rounded bg-error-container/40 text-error font-label-sm text-label-sm font-semibold uppercase">Critical SLA</span><span class="text-[11px] text-on-surface-variant">38m ago</span></div><h4 class="font-medium text-sm text-on-surface truncate">#CR-8619 Cryogenic Alert</h4><p class="text-xs text-on-surface-variant line-clamp-2">Downtown Med Anatomy Wing 3B - Freezer temp spike approaching critical limit. Needs immediate Tier 1 sign-off.</p><div class="flex items-center gap-2 mt-2"><button class="px-2.5 py-1 rounded bg-primary text-on-primary font-label-sm text-label-sm hover:bg-primary-container transition-colors" onclick="openDossierModal('CR-8619')">Acknowledge</button><button class="px-2.5 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm hover:bg-surface-container-highest transition-colors" onclick="alert('Pinging CryoTech team')">Direct Ping</button></div></div></div><div class="p-space-md hover:bg-surface-container transition-colors flex gap-3 group relative notification-item" data-type="system"><div class="w-9 h-9 rounded-xl bg-tertiary-container/30 text-tertiary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[20px]">groups</span></div><div class="flex flex-col gap-1 flex-1 min-w-0"><div class="flex items-center justify-between gap-1"><span class="px-1.5 py-0.5 rounded bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold uppercase">Dispatch</span><span class="text-[11px] text-on-surface-variant">1h ago</span></div><h4 class="font-medium text-sm text-on-surface truncate">South Tech IT Team At Capacity</h4><p class="text-xs text-on-surface-variant line-clamp-2">South IT &amp; Optic Field Unit has reached 100% capacity (all 6 technicians actively dispatched).</p><div class="flex items-center gap-2 mt-2"><button class="px-2.5 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm hover:bg-surface-container-highest transition-colors" onclick="alert('Standby reservist squad notified')">Deploy Reservists</button></div></div></div><div class="p-space-md hover:bg-surface-container transition-colors flex gap-3 group relative notification-item" data-type="system"><div class="w-9 h-9 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[20px]">verified_user</span></div><div class="flex flex-col gap-1 flex-1 min-w-0"><div class="flex items-center justify-between gap-1"><span class="px-1.5 py-0.5 rounded bg-surface-container-highest text-tertiary font-label-sm text-label-sm font-semibold uppercase">Archival</span><span class="text-[11px] text-on-surface-variant">2h ago</span></div><h4 class="font-medium text-sm text-on-surface truncate">Ledger Cold Backup Verified</h4><p class="text-xs text-on-surface-variant line-clamp-2">Automated ledger snapshot verified against sha256 checksum across all 4 master nodes with 0 drift.</p></div></div></div><div class="p-space-md border-t border-outline-variant/20 bg-surface-container flex items-center justify-between text-xs text-on-surface-variant"><button class="hover:text-primary hover:underline transition-colors flex items-center gap-1" onclick="alert('Notification settings opened')"><span class="material-symbols-outlined text-[16px]">tune</span> Settings</button><button class="text-error hover:underline transition-colors" onclick="clearAllNotifications()">Clear All</button></div></aside><script>function toggleNotifications(forceState){const drawer=document.getElementById('notifications-drawer');const backdrop=document.getElementById('notifications-backdrop');if(!drawer||!backdrop)return;const isOpen=!drawer.classList.contains('translate-x-full');const shouldOpen=typeof forceState==='boolean'?forceState:!isOpen;if(shouldOpen){drawer.classList.remove('translate-x-full');backdrop.classList.remove('opacity-0','pointer-events-none');backdrop.classList.add('opacity-100','pointer-events-auto');}else{drawer.classList.add('translate-x-full');backdrop.classList.remove('opacity-100','pointer-events-auto');backdrop.classList.add('opacity-0','pointer-events-none');}}function markAllNotificationsRead(){const badge=document.getElementById('notification-indicator-badge');if(badge)badge.classList.add('hidden');const count=document.getElementById('unread-count-badge');if(count){count.innerText='0 New';count.className='px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm font-semibold';}}function clearAllNotifications(){const list=document.getElementById('notifications-list');if(list){list.innerHTML='<div class="p-8 text-center text-on-surface-variant text-sm flex flex-col items-center gap-2"><span class="material-symbols-outlined text-[32px] text-tertiary">notifications_off</span><p>No new notifications</p></div>';}markAllNotificationsRead();}function filterDrawerItems(type){const items=document.querySelectorAll('.notification-item');items.forEach(el=>{if(type==='all'||el.dataset.type===type){el.style.display='';}else{el.style.display='none';}});const pills={all:document.getElementById('filter-pill-all'),alert:document.getElementById('filter-pill-alerts'),system:document.getElementById('filter-pill-system')};Object.keys(pills).forEach(k=>{const p=pills[k];if(!p)return;if(k===type){p.className='px-3 py-1 rounded-lg text-label-sm font-label-sm bg-primary text-on-primary font-medium transition-all';}else{p.className='px-3 py-1 rounded-lg text-label-sm font-label-sm bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-all';}});}</script>
+
+<div id="snapdom-sandbox" data-snapdom-sandbox="true" aria-hidden="true" style="position: absolute; left: -9999px; top: -9999px; width: 0px; height: 0px; overflow: hidden;"></div><script src="../shared/campus-api.js"></script></body></html>

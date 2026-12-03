@@ -1,0 +1,682 @@
+<!DOCTYPE html><html class="dark" lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_standard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {darkMode: "class", theme: {extend: {"colors": {"secondary-container": "#3e495d", "primary-fixed-dim": "#adc6ff", "on-tertiary-fixed": "#002109", "tertiary-fixed-dim": "#4ae176", "surface-container-lowest": "#060e20", "surface-container-low": "#131b2e", "on-secondary-fixed-variant": "#3c475a", "on-tertiary-container": "#003111", "on-primary-fixed-variant": "#004395", "secondary-fixed": "#d8e3fb", "background": "#0b1326", "inverse-primary": "#005ac2", "surface": "#0b1326", "on-background": "#dae2fd", "surface-dim": "#0b1326", "tertiary-container": "#00a74b", "on-tertiary-fixed-variant": "#005321", "on-secondary": "#263143", "on-surface": "#dae2fd", "secondary-fixed-dim": "#bcc7de", "error-container": "#93000a", "surface-bright": "#31394d", "on-secondary-fixed": "#111c2d", "primary": "#adc6ff", "surface-tint": "#adc6ff", "tertiary": "#4ae176", "surface-container": "#171f33", "surface-variant": "#2d3449", "on-error-container": "#ffdad6", "outline-variant": "#424754", "primary-fixed": "#d8e2ff", "on-surface-variant": "#c2c6d6", "outline": "#8c909f", "primary-container": "#4d8eff", "surface-container-high": "#222a3d", "on-primary-fixed": "#001a42", "surface-container-highest": "#2d3449", "on-primary": "#002e6a", "tertiary-fixed": "#6bff8f", "inverse-on-surface": "#283044", "on-secondary-container": "#aeb9d0", "on-primary-container": "#00285d", "on-error": "#690005", "secondary": "#bcc7de", "inverse-surface": "#dae2fd", "error": "#ffb4ab", "on-tertiary": "#003915"}, "borderRadius": {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem"}, "spacing": {"space-md": "1rem", "space-sm": "0.5rem", "gutter": "1.5rem", "space-xl": "2.5rem", "space-lg": "1.5rem", "margin": "2rem", "space-xs": "0.25rem"}, "fontFamily": {"headline-md": ["Inter"], "body-md": ["Inter"], "headline-lg": ["Inter"], "label-sm": ["Inter"], "body-sm": ["Inter"], "label-md": ["Inter"], "body-lg": ["Inter"], "headline-sm": ["Inter"]}, "fontSize": {"headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}], "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}], "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600"}], "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.05em", "fontWeight": "500"}], "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}], "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500"}], "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}], "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}]}}}};</script></head><body class="bg-surface font-body-md text-on-surface"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-7xl mx-auto px-gutter flex items-center justify-between"><div class="flex items-center gap-space-lg"><a class="text-headline-sm font-headline-sm tracking-tight text-primary flex items-center gap-space-sm" data-path="dashboard" href="#">CampusResolve</a><div class="flex items-center gap-space-xs bg-surface-container px-space-sm py-space-xs rounded-xl"><span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span><span class="text-label-sm text-on-surface-variant uppercase">Operational</span></div></div><div class="flex items-center gap-space-gutter"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-16 bg-surface min-h-screen"><div class="flex flex-col w-full">
+<!-- Interactive Toast Notification Container -->
+<div class="fixed bottom-6 right-6 z-50 transform transition-all duration-300 flex items-center gap-space-sm bg-surface-container-highest px-space-md py-space-sm rounded-xl shadow-xl opacity-0 translate-y-24 pointer-events-none" id="toastNotification">
+<span class="material-symbols-outlined text-tertiary text-[20px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-body-sm font-body-sm text-on-surface" id="toastMessage">ID Card NFC synced with Campus Access Gateway</span>
+</div>
+<div class="max-w-7xl mx-auto w-full px-gutter py-space-lg flex flex-col gap-space-xl">
+<!-- 1. Top Sub-header / Breadcrumbs & Student Fast Status -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs text-label-md font-label-md">
+<a class="inline-flex items-center gap-space-xs text-primary hover:text-primary-fixed transition-colors" href="#">
+<span class="material-symbols-outlined text-[16px]">arrow_back</span>
+<span>Back to Student Portal</span>
+</a>
+<span class="text-on-surface-variant">/</span>
+<span class="text-on-surface-variant">Student Profile &amp; Details</span>
+</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant flex items-center gap-space-sm">
+<span>Campus Identity Management</span>
+<span class="w-1 h-1 rounded-full bg-outline"></span>
+<span>Directory Record Sync: Active</span>
+</div>
+</div>
+<!-- Quick Badges Group -->
+<div class="flex flex-wrap items-center gap-space-xs">
+<div class="flex items-center gap-space-xs px-space-sm py-1 bg-surface-container-high rounded-full">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="text-label-sm font-label-sm text-on-surface">Active Full-Time</span>
+</div>
+<div class="px-space-sm py-1 bg-surface-container rounded-full text-label-sm font-label-sm text-on-surface-variant font-mono">
+          ID: #STU-2023-8819
+        </div>
+<div class="px-space-sm py-1 bg-surface-container-high rounded-full text-label-sm font-label-sm text-primary">
+          Term: Fall 2024
+        </div>
+</div>
+</div>
+<!-- 2. Student Identity Hero Banner -->
+<div class="relative overflow-hidden rounded-xl bg-surface-container-low p-space-lg md:p-space-xl">
+<!-- Background Ambient Glow -->
+<div class="absolute -top-24 -right-24 w-96 h-96 bg-primary-container/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute -bottom-24 -left-24 w-80 h-80 bg-tertiary-container/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="relative z-10 flex flex-col md:flex-row items-start md:items-center gap-space-lg">
+<!-- Avatar with Active Badge -->
+<div class="relative flex-shrink-0">
+<img class="w-24 h-24 md:w-28 md:h-28 rounded-xl object-cover bg-surface-container" data-alt="Close up editorial portrait of Alexandria Alex Chen, an East Asian female university engineering student wearing a minimalist charcoal sweater in a modern campus tech laboratory with soft ambient cyan and slate blue lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCnKLSIKKuNP2g1TL2zAZHvADXZQDbyFz9_WBu4VXEjc6qz9TYTJxGXODilqAe1fQDCyYRoP9SSEG0nUHhmzV9_9HRv7fqA70N_NQ3NARkBZDujk8-XmxiV6b5xeR2PeQDqeZwEsg_yZTYT-r_VafJK6OWYxmx5PVHPNtvLSFh5EPCpxsIIXW3sHV4zQuvyUe3OpThY2kUtsTQT7n4LvMbQNkl3xuvWuvjCqH_vk-Q8">
+<div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-surface-container-low flex items-center justify-center">
+<span class="w-3.5 h-3.5 rounded-full bg-tertiary animate-pulse" title="Student Status: Active &amp; In-Good-Standing"></span>
+</div>
+</div>
+<!-- Student Title & Degree -->
+<div class="flex flex-col gap-space-xs flex-grow min-w-0">
+<div class="flex flex-wrap items-center gap-space-sm">
+<h1 class="text-headline-lg font-headline-lg text-on-surface tracking-tight">Alexandria “Alex” Chen</h1>
+<span class="px-space-sm py-0.5 bg-primary-container/20 text-primary text-label-sm font-label-sm rounded">Resident Scholar</span>
+</div>
+<div class="text-body-lg font-body-lg text-secondary flex flex-wrap items-center gap-x-2 gap-y-1">
+<span class="font-medium text-on-surface">B.S. in Computer Science &amp; Artificial Intelligence</span>
+<span class="text-outline">•</span>
+<span class="text-on-surface-variant">Year 3 (Junior — Class of 2026)</span>
+</div>
+<!-- Quick Info Chips Row -->
+<div class="flex flex-wrap items-center gap-space-xs pt-space-xs">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-1 bg-surface-container rounded-lg text-label-md font-label-md text-on-surface">
+<span class="material-symbols-outlined text-[15px] text-primary">badge</span>
+<span class="font-mono">Roll: CS-2023-042</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-space-sm py-1 bg-surface-container rounded-lg text-label-md font-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px] text-secondary">calendar_today</span>
+<span>Enrolled: Aug 2023</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-space-sm py-1 bg-surface-container rounded-lg text-label-md font-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px] text-tertiary">apartment</span>
+<span>On-Campus Resident</span>
+</span>
+</div>
+</div>
+<!-- Hero Actions -->
+<div class="flex md:flex-col gap-space-xs self-stretch md:self-auto justify-end w-full md:w-auto">
+<button class="flex-1 md:flex-initial inline-flex items-center justify-center gap-space-xs px-space-md py-space-sm bg-surface-container-high text-on-surface rounded-xl font-label-md text-label-md hover:bg-surface-bright transition-colors" onclick="triggerToast('Security credentials verified via Campus SSO')">
+<span class="material-symbols-outlined text-[18px]">shield</span>
+<span>Security Log</span>
+</button>
+</div>
+</div>
+</div>
+<!-- 3. Student Details 3-Card Bento Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-space-md">
+<!-- Card 1: Academic & Enrollment Information -->
+<div class="bg-surface-container-low rounded-xl p-space-lg flex flex-col justify-between shadow-sm">
+<div class="flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">school</span>
+</div>
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Academic Standing</h2>
+</div>
+<span class="text-label-sm font-label-sm uppercase tracking-wider text-tertiary bg-tertiary-container/20 px-space-sm py-0.5 rounded">Good Standing</span>
+</div>
+<div class="space-y-space-sm text-body-sm font-body-sm">
+<div class="p-space-sm bg-surface-container rounded-lg flex flex-col gap-0.5">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Level &amp; Cohort</span>
+<span class="text-on-surface font-medium">Year 3 — 5th Semester (Junior)</span>
+</div>
+<div class="p-space-sm bg-surface-container rounded-lg flex flex-col gap-0.5">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Department</span>
+<span class="text-on-surface font-medium">Dept. of Computer Science &amp; Engineering</span>
+</div>
+<div class="p-space-sm bg-surface-container rounded-lg flex flex-col gap-0.5">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Faculty Body</span>
+<span class="text-on-surface">College of Engineering &amp; Technology</span>
+</div>
+<div class="p-space-sm bg-surface-container rounded-lg flex items-center justify-between">
+<div class="flex flex-col gap-0.5">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Faculty Advisor</span>
+<span class="text-on-surface font-medium">Dr. Alan Grant, Ph.D.</span>
+</div>
+<a class="text-primary hover:text-primary-fixed p-1.5 bg-surface-container-high rounded-lg transition-colors" href="mailto:alan.grant@campusresolve.edu" title="Contact Advisor">
+<span class="material-symbols-outlined text-[18px]">mail</span>
+</a>
+</div>
+<div class="p-space-sm bg-surface-container rounded-lg flex items-center justify-between">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Expected Graduation</span>
+<span class="text-on-surface font-semibold text-primary">May 2026</span>
+</div>
+</div>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant">
+<span class="flex items-center gap-1 font-mono">
+<span class="material-symbols-outlined text-[14px] text-tertiary">nfc</span>
+            UID: 08:3A:9F:44
+          </span>
+<span class="text-tertiary flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Active Keycard
+          </span>
+</div>
+</div>
+<!-- Card 2: Contact & Notification Information -->
+<div class="bg-surface-container-low rounded-xl p-space-lg flex flex-col justify-between shadow-sm">
+<div class="flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">contact_mail</span>
+</div>
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Verified Contact</h2>
+</div>
+<span class="text-label-sm font-label-sm uppercase tracking-wider text-primary bg-primary-container/20 px-space-sm py-0.5 rounded">SSO Synced</span>
+</div>
+<div class="space-y-space-sm text-body-sm font-body-sm">
+<div class="p-space-sm bg-surface-container rounded-lg flex flex-col gap-0.5">
+<div class="flex items-center justify-between">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Campus Email</span>
+<span class="inline-flex items-center gap-1 text-label-sm text-tertiary font-label-sm">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">verified</span> Verified
+                </span>
+</div>
+<span class="text-on-surface font-mono font-medium truncate">alex.chen@campusresolve.edu</span>
+</div>
+<div class="p-space-sm bg-surface-container rounded-lg flex flex-col gap-0.5">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Backup Email</span>
+<span class="text-secondary font-mono truncate">alex.chen.personal@gmail.com</span>
+</div>
+<div class="p-space-sm bg-surface-container rounded-lg flex items-center justify-between">
+<div class="flex flex-col gap-0.5">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Direct Cellular</span>
+<span class="text-on-surface font-mono">+1 (555) 749-2318</span>
+</div>
+<span class="px-space-xs py-0.5 bg-surface-container-high text-on-surface-variant text-label-sm rounded">SMS Alerts ON</span>
+</div>
+<div class="p-space-sm bg-surface-container-high/60 rounded-lg flex flex-col gap-0.5">
+<span class="text-label-sm font-label-sm text-error uppercase tracking-wider flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">emergency</span> Primary Emergency Contact
+              </span>
+<span class="text-on-surface font-medium">David Chen (Parent / Guardian)</span>
+<span class="text-secondary font-mono text-label-md">+1 (555) 390-1124</span>
+</div>
+</div>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant">
+<span>Campus SMS Broadcasts</span>
+<span class="text-tertiary">Subscribed (Urgent Alerts)</span>
+</div>
+</div>
+<!-- Card 3: Campus & Residential Details -->
+<div class="bg-surface-container-low rounded-xl p-space-lg flex flex-col justify-between shadow-sm">
+<div class="flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">room_service</span>
+</div>
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Housing &amp; Access</h2>
+</div>
+<span class="text-label-sm font-label-sm uppercase tracking-wider text-secondary bg-secondary-container/40 px-space-sm py-0.5 rounded">Zone 01</span>
+</div>
+<div class="space-y-space-sm text-body-sm font-body-sm">
+<div class="p-space-sm bg-surface-container rounded-lg flex items-center justify-between">
+<div class="flex flex-col gap-0.5">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Assigned Dormitory</span>
+<span class="text-on-surface font-medium">Hawthorne Hall • East Wing</span>
+</div>
+<span class="px-space-sm py-1 bg-surface-container-high rounded text-on-surface font-mono font-semibold">Rm 314-B</span>
+</div>
+<div class="p-space-sm bg-surface-container rounded-lg flex items-center justify-between">
+<div class="flex flex-col gap-0.5">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Resident Advisor (RA)</span>
+<span class="text-on-surface font-medium">Marcus Vance</span>
+</div>
+<span class="text-label-md font-label-md text-secondary">Ext. 204</span>
+</div>
+<div class="p-space-sm bg-surface-container rounded-lg flex items-center justify-between">
+<div class="flex flex-col gap-0.5">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Mailbox Allocation</span>
+<span class="text-on-surface">Hawthorne Hub — Box #142</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]">markunread_mailbox</span>
+</div>
+<div class="p-space-sm bg-surface-container rounded-lg flex flex-col gap-1.5">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Clearance Permissions</span>
+<div class="flex flex-wrap gap-1">
+<span class="px-space-xs py-0.5 bg-surface-container-high rounded text-[10px] text-on-surface">Hawthorne 24/7</span>
+<span class="px-space-xs py-0.5 bg-surface-container-high rounded text-[10px] text-on-surface">SEC Robotics Lab</span>
+<span class="px-space-xs py-0.5 bg-surface-container-high rounded text-[10px] text-on-surface">Night-Owl Wing</span>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant">
+<span>Campus Quad</span>
+<span class="text-on-surface">North Innovation Campus</span>
+</div>
+</div>
+</div>
+<!-- 4. Complaint Statistics & Status Overview -->
+<div class="flex flex-col gap-space-md">
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-space-xs">
+<div>
+<span class="text-label-sm font-label-sm uppercase tracking-wider text-primary">Resolution Dashboard</span>
+<h2 class="text-headline-md font-headline-md text-on-surface">Alex's Ticket Activity &amp; Resolution Performance</h2>
+</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant">
+<span>Overall Lifetime Ratio: </span>
+<span class="text-tertiary font-semibold">64.3% Resolved</span>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Stat Card 1: Total Filed -->
+<div class="bg-surface-container-low rounded-xl p-space-lg flex flex-col justify-between shadow-sm relative overflow-hidden group hover:bg-surface-container transition-colors">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md text-on-surface-variant uppercase tracking-wider">Total Filed</span>
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</div>
+</div>
+<div class="my-space-sm flex items-baseline gap-space-xs">
+<span class="text-headline-lg font-headline-lg text-on-surface">14</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant">total incidents</span>
+</div>
+<div class="flex items-center gap-space-xs text-label-sm font-label-sm text-secondary">
+<span class="material-symbols-outlined text-[14px]">history</span>
+<span>Recorded since Fall 2023</span>
+</div>
+</div>
+<!-- Stat Card 2: Completed / Resolved -->
+<div class="bg-surface-container-low rounded-xl p-space-lg flex flex-col justify-between shadow-sm relative overflow-hidden group hover:bg-surface-container transition-colors">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md text-tertiary uppercase tracking-wider">Completed / Resolved</span>
+<div class="w-8 h-8 rounded-lg bg-tertiary-container/20 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">task_alt</span>
+</div>
+</div>
+<div class="my-space-sm flex items-baseline gap-space-xs">
+<span class="text-headline-lg font-headline-lg text-tertiary">9</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant">tickets (64.3%)</span>
+</div>
+<!-- Tiny Bar Visualization -->
+<div class="w-full bg-surface-container-highest rounded-full h-1.5 overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 64.3%;"></div>
+</div>
+<div class="mt-space-xs flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant">
+<span>Mean time to fix: 1.4 days</span>
+<span class="text-tertiary font-medium">9 closed</span>
+</div>
+</div>
+<!-- Stat Card 3: In Progress / Incomplete -->
+<div class="bg-surface-container-low rounded-xl p-space-lg flex flex-col justify-between shadow-sm relative overflow-hidden group hover:bg-surface-container transition-colors">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md text-primary uppercase tracking-wider">In Progress</span>
+<div class="w-8 h-8 rounded-lg bg-primary-container/20 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">engineering</span>
+</div>
+</div>
+<div class="my-space-sm flex items-baseline gap-space-xs">
+<span class="text-headline-lg font-headline-lg text-primary">3</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant">active workorders</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5 overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 21.4%;"></div>
+</div>
+<div class="mt-space-xs flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant">
+<span class="truncate">HVAC, Locks, Network</span>
+<span class="text-primary font-medium">Active</span>
+</div>
+</div>
+<!-- Stat Card 4: Under Review / Pending -->
+<div class="bg-surface-container-low rounded-xl p-space-lg flex flex-col justify-between shadow-sm relative overflow-hidden group hover:bg-surface-container transition-colors">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md text-secondary uppercase tracking-wider">Pending Review</span>
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">schedule</span>
+</div>
+</div>
+<div class="my-space-sm flex items-baseline gap-space-xs">
+<span class="text-headline-lg font-headline-lg text-secondary">2</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant">queued for dispatch</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5 overflow-hidden">
+<div class="bg-secondary h-full rounded-full" style="width: 14.3%;"></div>
+</div>
+<div class="mt-space-xs flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant">
+<span>Triage SLA: &lt; 4 hours</span>
+<span class="text-secondary font-medium">Queued</span>
+</div>
+</div>
+</div>
+<!-- Segmented Breakdown Bar -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col md:flex-row items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-md w-full md:w-auto">
+<!-- Circular mini SVG donut chart -->
+<svg class="w-12 h-12 flex-shrink-0" viewBox="0 0 36 36">
+<path class="text-surface-container-highest" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="3.5"></path>
+<!-- Completed (64%) -->
+<path class="text-tertiary" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-dasharray="64.3, 100" stroke-width="3.5"></path>
+<!-- In Progress (21%) -->
+<path class="text-primary" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-dasharray="21.4, 100" stroke-dashoffset="-64.3" stroke-width="3.5"></path>
+</svg>
+<div class="flex flex-col">
+<span class="text-body-sm font-body-sm font-semibold text-on-surface">Campus Resolution Efficiency Index</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Hawthorne Hall facilities priority tier: High responsiveness</span>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-space-lg text-label-sm font-label-sm">
+<div class="flex items-center gap-1.5">
+<span class="w-3 h-3 rounded-sm bg-tertiary"></span>
+<span class="text-on-surface">Resolved (9)</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-3 h-3 rounded-sm bg-primary"></span>
+<span class="text-on-surface">In Progress (3)</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-3 h-3 rounded-sm bg-secondary"></span>
+<span class="text-on-surface">Pending (2)</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 5. Student's Recent Complaints & Tracking History -->
+<div class="flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
+<div>
+<h2 class="text-headline-md font-headline-md text-on-surface">Alex's Complaint Log &amp; Workorders</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Real-time telemetry and dispatch updates for filed reports</p>
+</div>
+<div class="flex items-center gap-space-xs">
+<!-- Filter Tabs -->
+<div class="inline-flex p-1 bg-surface-container rounded-xl" id="ticketFilters">
+<button class="px-space-sm py-1 rounded-lg text-label-md font-label-md bg-primary text-on-primary font-semibold transition-all shadow-sm" id="filterTabAll" onclick="filterTickets('all', this)">All (5)</button>
+<button class="px-space-sm py-1 rounded-lg text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all" id="filterTabActive" onclick="filterTickets('active', this)">Active (2)</button>
+<button class="px-space-sm py-1 rounded-lg text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all" id="filterTabResolved" onclick="filterTickets('resolved', this)">Resolved (3)</button>
+</div>
+<!-- Refresh Button -->
+<button class="p-2 bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-primary rounded-xl transition-colors flex items-center justify-center" id="refreshTicketsBtn" onclick="refreshTicketList()" title="Refresh Ticket Feed">
+<span class="material-symbols-outlined text-[18px] transition-transform duration-500" id="refreshIcon">refresh</span>
+</button>
+<!-- File New Complaint CTA -->
+<button class="inline-flex items-center gap-1 px-space-md py-space-sm bg-primary text-on-primary rounded-xl font-label-md text-label-md hover:bg-primary-fixed transition-colors shadow-sm ml-space-xs" onclick="triggerToast('Opening Complaint Submission wizard...')">
+<span class="material-symbols-outlined text-[18px]">add_circle</span>
+<span class="hidden md:inline">File New Complaint</span>
+</button>
+</div>
+</div>
+<!-- Tickets Table / List Card -->
+<div class="bg-surface-container-low rounded-xl overflow-hidden shadow-sm">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container text-label-sm font-label-sm uppercase tracking-wider text-on-surface-variant">
+<th class="py-space-md px-space-lg">Ticket Reference</th>
+<th class="py-space-md px-space-md">Category &amp; Issue Summary</th>
+<th class="py-space-md px-space-md">Specific Location</th>
+<th class="py-space-md px-space-md">Status</th>
+<th class="py-space-md px-space-md">Assigned Unit</th>
+<th class="py-space-md px-space-lg text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="text-body-sm font-body-sm divide-y-0" id="ticketTableBody">
+<!-- Ticket 1: In Progress / Incomplete (Active) -->
+<tr class="ticket-row bg-surface-container-low hover:bg-surface-container transition-colors group" data-status="active">
+<td class="py-space-md px-space-lg font-mono font-medium text-primary">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[18px]">ac_unit</span>
+<span>#CR-4921</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface group-hover:text-primary transition-colors">Faulty Air Conditioning &amp; Thermostat</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Constant clicking noise, ambient temp stuck at 79°F</span>
+</div>
+</td>
+<td class="py-space-md px-space-md text-secondary">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-outline">location_on</span>
+                    Hawthorne Hall Rm 314-B
+                  </span>
+</td>
+<td class="py-space-md px-space-md">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-primary-container/20 text-primary text-label-sm font-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+                    In Progress
+                  </span>
+</td>
+<td class="py-space-md px-space-md text-on-surface-variant text-label-md font-label-md">
+<div class="flex items-center gap-1 text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-tertiary">person</span>
+<span>Tech: J. Miller (On-site)</span>
+</div>
+</td>
+<td class="py-space-md px-space-lg text-right">
+<button class="p-1.5 text-on-surface-variant hover:text-primary rounded-lg hover:bg-surface-container-high transition-colors" onclick="triggerToast('Viewing telemetry tracking for Ticket #CR-4921')" title="Track Ticket">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</td>
+</tr>
+<!-- Ticket 2: Pending Review (Active) -->
+<tr class="ticket-row bg-surface-container/40 hover:bg-surface-container transition-colors group" data-status="active">
+<td class="py-space-md px-space-lg font-mono font-medium text-secondary">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[18px]">lan</span>
+<span>#CR-4880</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface group-hover:text-primary transition-colors">Ethernet Port Physical Damage</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">RJ-45 retention clip broken inside wall plate port 2</span>
+</div>
+</td>
+<td class="py-space-md px-space-md text-secondary">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-outline">location_on</span>
+                    Hawthorne Hall Rm 314-B
+                  </span>
+</td>
+<td class="py-space-md px-space-md">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-secondary-container/40 text-secondary text-label-sm font-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Pending Review
+                  </span>
+</td>
+<td class="py-space-md px-space-md text-on-surface-variant text-label-md font-label-md">
+<span>Facilities IT Triage Desk</span>
+</td>
+<td class="py-space-md px-space-lg text-right">
+<button class="p-1.5 text-on-surface-variant hover:text-primary rounded-lg hover:bg-surface-container-high transition-colors" onclick="triggerToast('Viewing telemetry tracking for Ticket #CR-4880')" title="Track Ticket">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</td>
+</tr>
+<!-- Ticket 3: Resolved / Completed -->
+<tr class="ticket-row bg-surface-container-low hover:bg-surface-container transition-colors group" data-status="resolved">
+<td class="py-space-md px-space-lg font-mono font-medium text-tertiary">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary text-[18px]">water_drop</span>
+<span>#CR-4712</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface group-hover:text-primary transition-colors">Ceiling Water Seepage after Rain</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Leak patched and drywall acoustic tile restored</span>
+</div>
+</td>
+<td class="py-space-md px-space-md text-secondary">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-outline">location_on</span>
+                    Hawthorne 3rd Fl Hallway
+                  </span>
+</td>
+<td class="py-space-md px-space-md">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-tertiary-container/20 text-tertiary text-label-sm font-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                    Resolved • Aug 14
+                  </span>
+</td>
+<td class="py-space-md px-space-md text-on-surface-variant text-label-md font-label-md">
+<span>Structural Roofing Team</span>
+</td>
+<td class="py-space-md px-space-lg text-right">
+<button class="p-1.5 text-on-surface-variant hover:text-primary rounded-lg hover:bg-surface-container-high transition-colors" onclick="triggerToast('Resolution report: Signed off by Resident Hall Director')" title="View Resolution Report">
+<span class="material-symbols-outlined text-[18px]">inventory</span>
+</button>
+</td>
+</tr>
+<!-- Ticket 4: Resolved / Completed -->
+<tr class="ticket-row bg-surface-container/40 hover:bg-surface-container transition-colors group" data-status="resolved">
+<td class="py-space-md px-space-lg font-mono font-medium text-tertiary">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary text-[18px]">chair</span>
+<span>#CR-4650</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface group-hover:text-primary transition-colors">Broken Desk Chair Swivel</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Gas cylinder failure replaced with ergonomic model</span>
+</div>
+</td>
+<td class="py-space-md px-space-md text-secondary">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-outline">location_on</span>
+                    Hawthorne Hall Rm 314-B
+                  </span>
+</td>
+<td class="py-space-md px-space-md">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-tertiary-container/20 text-tertiary text-label-sm font-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                    Resolved • Aug 02
+                  </span>
+</td>
+<td class="py-space-md px-space-md text-on-surface-variant text-label-md font-label-md">
+<span>Campus Furniture Inventory</span>
+</td>
+<td class="py-space-md px-space-lg text-right">
+<button class="p-1.5 text-on-surface-variant hover:text-primary rounded-lg hover:bg-surface-container-high transition-colors" onclick="triggerToast('Resolution report: Replaced with Model Steelcase v2')" title="View Details">
+<span class="material-symbols-outlined text-[18px]">inventory</span>
+</button>
+</td>
+</tr>
+<!-- Ticket 5: Resolved / Completed -->
+<tr class="ticket-row bg-surface-container-low hover:bg-surface-container transition-colors group" data-status="resolved">
+<td class="py-space-md px-space-lg font-mono font-medium text-tertiary">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary text-[18px]">lightbulb</span>
+<span>#CR-4509</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface group-hover:text-primary transition-colors">Fluorescent Light Flickering</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Upgraded fixture ballast to 4000K LED panel</span>
+</div>
+</td>
+<td class="py-space-md px-space-md text-secondary">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px] text-outline">location_on</span>
+                    CS Lab 204
+                  </span>
+</td>
+<td class="py-space-md px-space-md">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-tertiary-container/20 text-tertiary text-label-sm font-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                    Resolved • Jul 27
+                  </span>
+</td>
+<td class="py-space-md px-space-md text-on-surface-variant text-label-md font-label-md">
+<span>Electrical Maintenance</span>
+</td>
+<td class="py-space-md px-space-lg text-right">
+<button class="p-1.5 text-on-surface-variant hover:text-primary rounded-lg hover:bg-surface-container-high transition-colors" onclick="triggerToast('Ballast replacement verified by Lab Tech')" title="View Details">
+<span class="material-symbols-outlined text-[18px]">inventory</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer / Pagination & Full History Link -->
+<div class="p-space-md bg-surface-container flex flex-col sm:flex-row items-center justify-between gap-space-sm">
+<span class="text-label-md font-label-md text-on-surface-variant" id="ticketCountLabel">
+            Showing <strong class="text-on-surface font-semibold">5 of 14</strong> recorded tickets for Alex Chen
+          </span>
+<div class="flex items-center gap-space-xs">
+<button class="inline-flex items-center gap-space-xs px-space-md py-1.5 bg-surface-container-high text-on-surface hover:text-primary rounded-lg text-label-md font-label-md transition-colors" onclick="triggerToast('Fetching complete historical ticket archive (14 items)...')">
+<span>View Full Ticket Archive</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- 6. Account Privacy, Data Sharing & Notification Preferences -->
+</div>
+<script>
+    // State variable for active filter
+    let currentFilter = 'all';
+
+    // Filtering logic for the complaint tickets list
+    function filterTickets(type, btnElement) {
+      currentFilter = type;
+      const rows = document.querySelectorAll('.ticket-row');
+      const buttons = document.querySelectorAll('#ticketFilters button');
+      const countLabel = document.getElementById('ticketCountLabel');
+      
+      // Update button styling: active tab gets highlighted primary styling, inactive gets muted styling
+      buttons.forEach(b => {
+        b.className = 'px-space-sm py-1 rounded-lg text-label-md font-label-md text-on-surface-variant hover:text-on-surface transition-all';
+      });
+      if (btnElement) {
+        btnElement.className = 'px-space-sm py-1 rounded-lg text-label-md font-label-md bg-primary text-on-primary font-semibold transition-all shadow-sm';
+      }
+
+      // Filter rows
+      let visibleCount = 0;
+      rows.forEach(row => {
+        const status = row.getAttribute('data-status');
+        if (type === 'all' || status === type) {
+          row.style.display = '';
+          visibleCount++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      // Update bottom record counter dynamically
+      if (countLabel) {
+        if (type === 'all') {
+          countLabel.innerHTML = 'Showing <strong class="text-on-surface font-semibold">5 of 14</strong> recorded tickets for Alex Chen';
+        } else if (type === 'active') {
+          countLabel.innerHTML = 'Showing <strong class="text-on-surface font-semibold">2 active</strong> tickets for Alex Chen';
+        } else if (type === 'resolved') {
+          countLabel.innerHTML = 'Showing <strong class="text-on-surface font-semibold">3 resolved</strong> tickets for Alex Chen';
+        }
+      }
+    }
+
+    // Refresh action with icon spin animation and toast feedback
+    function refreshTicketList() {
+      const refreshIcon = document.getElementById('refreshIcon');
+      if (refreshIcon) {
+        refreshIcon.classList.add('rotate-180');
+        setTimeout(() => {
+          refreshIcon.classList.remove('rotate-180');
+        }, 500);
+      }
+      
+      // Re-apply current filter
+      const activeBtn = document.querySelector('#ticketFilters button.bg-primary') || document.getElementById('filterTabAll');
+      filterTickets(currentFilter, activeBtn);
+
+      const filterNames = { all: 'All (5)', active: 'Active (2)', resolved: 'Resolved (3)' };
+      triggerToast('Refreshed ticket activity list (' + (filterNames[currentFilter] || 'All') + ')');
+    }
+
+    // Micro-interaction Toast system
+    let toastTimeout;
+    function triggerToast(msg) {
+      const toast = document.getElementById('toastNotification');
+      const toastMsg = document.getElementById('toastMessage');
+      if (!toast || !toastMsg) return;
+
+      toastMsg.innerText = msg;
+      toast.classList.remove('opacity-0', 'translate-y-24', 'pointer-events-none');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-24', 'pointer-events-none');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 3200);
+    }
+  </script>
+</div></main><footer class="w-full bg-surface-container-low py-margin"><div class="max-w-7xl mx-auto px-gutter text-center text-on-surface-variant text-body-sm">© 2024 CampusResolve Systems. All rights reserved.</div></footer>
+
+
+<script src="../shared/campus-api.js"></script></body></html>

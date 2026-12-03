@@ -1,0 +1,1032 @@
+﻿<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>
+@layer base {
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    height: auto;
+    overflow-y: auto !important;
+    scroll-behavior: smooth;
+  }
+}
+/* Custom slim sleek scrollbar for internal history card container */
+.complaint-history-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #3b82f6 #131b2e;
+}
+.complaint-history-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.complaint-history-scroll::-webkit-scrollbar-track {
+  background: #131b2e;
+  border-radius: 9999px;
+}
+.complaint-history-scroll::-webkit-scrollbar-thumb {
+  background: #3b82f6;
+  border-radius: 9999px;
+  border: 2px solid #131b2e;
+}
+.complaint-history-scroll::-webkit-scrollbar-thumb:hover {
+  background: #60a5fa;
+}
+
+/* Custom scrollbar for notification list */
+.notification-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #3e495d #0d162b;
+}
+.notification-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.notification-scroll::-webkit-scrollbar-track {
+  background: #0d162b;
+}
+.notification-scroll::-webkit-scrollbar-thumb {
+  background: #3e495d;
+  border-radius: 9999px;
+}
+.notification-scroll::-webkit-scrollbar-thumb:hover {
+  background: #5a6882;
+}
+</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config = {darkMode: "class", theme: {extend: {"colors": {"secondary-container": "#3e495d", "primary-fixed-dim": "#adc6ff", "on-tertiary-fixed": "#002109", "tertiary-fixed-dim": "#4ae176", "surface-container-lowest": "#060e20", "surface-container-low": "#131b2e", "on-secondary-fixed-variant": "#3c475a", "on-tertiary-container": "#003111", "on-primary-fixed-variant": "#004395", "secondary-fixed": "#d8e3fb", "background": "#0b1326", "inverse-primary": "#005ac2", "surface": "#0b1326", "on-background": "#dae2fd", "surface-dim": "#0b1326", "tertiary-container": "#00a74b", "on-tertiary-fixed-variant": "#005321", "on-secondary": "#263143", "on-surface": "#dae2fd", "secondary-fixed-dim": "#bcc7de", "error-container": "#93000a", "surface-bright": "#31394d", "on-secondary-fixed": "#111c2d", "primary": "#adc6ff", "surface-tint": "#adc6ff", "tertiary": "#4ae176", "surface-container": "#171f33", "surface-variant": "#2d3449", "on-error-container": "#ffdad6", "outline-variant": "#424754", "primary-fixed": "#d8e2ff", "on-surface-variant": "#c2c6d6", "outline": "#8c909f", "primary-container": "#4d8eff", "surface-container-high": "#222a3d", "on-primary-fixed": "#001a42", "surface-container-highest": "#2d3449", "on-primary": "#002e6a", "tertiary-fixed": "#6bff8f", "inverse-on-surface": "#283044", "on-secondary-container": "#aeb9d0", "on-primary-container": "#00285d", "on-error": "#690005", "secondary": "#bcc7de", "inverse-surface": "#dae2fd", "error": "#ffb4ab", "on-tertiary": "#003915"}, "borderRadius": {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem"}, "spacing": {"space-md": "1rem", "space-sm": "0.5rem", "gutter": "1.5rem", "space-xl": "2.5rem", "space-lg": "1.5rem", "margin": "2rem", "space-xs": "0.25rem"}, "fontFamily": {"headline-md": ["Inter"], "body-md": ["Inter"], "headline-lg": ["Inter"], "label-sm": ["Inter"], "body-sm": ["Inter"], "label-md": ["Inter"], "body-lg": ["Inter"], "headline-sm": ["Inter"]}, "fontSize": {"headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}], "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}], "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600"}], "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.05em", "fontWeight": "500"}], "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}], "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500"}], "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}], "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}]}}}};</script></head><body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex flex-col"><header class="sticky top-0 w-full z-40 bg-surface/95 backdrop-blur-xl border-b border-surface-container-high shadow-md"><div class="h-16 max-w-7xl mx-auto px-gutter flex items-center justify-between"><div class="flex items-center gap-space-lg"><a class="text-headline-sm font-headline-sm tracking-tight text-primary flex items-center gap-space-sm" data-path="dashboard" href="#" onclick="event.preventDefault(); showToast('CampusResolve portal home refreshed');"><span class="material-symbols-outlined text-primary text-[26px]">school</span>CampusResolve</a><div class="flex items-center gap-space-xs bg-surface-container px-space-sm py-space-xs rounded-xl border border-outline-variant/30"><span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span><span class="text-label-sm text-on-surface-variant uppercase font-medium">Operational</span></div></div><div class="flex items-center gap-space-md"><!-- Notification Bell Button --><button aria-label="Open notifications" class="relative w-9 h-9 rounded-full bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/30 hover:border-primary/40 flex items-center justify-center transition-all cursor-pointer group text-on-surface-variant hover:text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40" id="notification-bell-btn" onclick="openNotificationDrawer()" title="View Notifications" type="button"><span class="material-symbols-outlined text-[20px] group-hover:scale-105 transition-transform">notifications</span><span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-surface-container-lowest font-bold text-[10px] leading-tight flex items-center justify-center border-2 border-surface shadow-sm transition-transform duration-200" id="header-unread-badge" style="display: flex;">3</span></button><button aria-label="Faculty Profile &amp; Teacher Details" class="w-9 h-9 rounded-full bg-primary hover:bg-primary-container text-on-primary hover:text-on-primary-container hover:ring-2 hover:ring-primary/40 active:scale-95 flex items-center justify-center transition-all duration-200 cursor-pointer group shadow-sm" id="profile-avatar-btn" onclick="openFacultyProfileModal()" title="Faculty Profile &amp; Teacher Details" type="button"><span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform duration-200">person</span></button></div></div></header><main class="w-full pt-6 pb-12 bg-surface flex-grow"><div class="flex flex-col w-full max-w-7xl mx-auto px-gutter gap-margin">
+<!-- Welcome Banner -->
+<section class="relative overflow-hidden bg-surface-container rounded-xl p-space-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-space-lg shadow-sm border border-outline-variant/10">
+<div class="absolute -right-16 -bottom-16 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none"></div>
+<div class="flex flex-col gap-space-sm relative z-10">
+<div class="flex items-center gap-space-sm">
+<span class="px-space-sm py-space-xs bg-surface-container-high rounded-lg text-label-sm text-primary uppercase tracking-wider font-semibold border border-primary/20">Faculty Portal</span>
+<span class="text-on-surface-variant text-body-sm">• Room 402 Science Wing</span>
+</div>
+<h1 class="text-headline-lg text-on-surface font-headline-lg tracking-tight">Welcome back, Dr. Alan Grant</h1>
+<p class="text-body-md text-on-surface-variant max-w-xl">Manage classroom infrastructure, submit high-priority maintenance requests, and track administrative escalations in real-time.</p>
+</div>
+<!-- Quick Stats Grid -->
+<div class="grid grid-cols-3 gap-space-md w-full md:w-auto relative z-10">
+<div class="bg-surface-container-low p-space-md rounded-xl flex flex-col min-w-[110px] border border-outline-variant/20 hover:border-primary/40 transition-colors">
+<span class="text-label-sm text-on-surface-variant uppercase">Active Reports</span>
+<span class="text-headline-md text-primary mt-space-xs" id="stat-active">03</span>
+</div>
+<div class="bg-surface-container-low p-space-md rounded-xl flex flex-col min-w-[110px] border border-outline-variant/20 hover:border-tertiary/40 transition-colors">
+<span class="text-label-sm text-on-surface-variant uppercase">Resolved</span>
+<span class="text-headline-md text-tertiary mt-space-xs" id="stat-resolved">28</span>
+</div>
+<div class="bg-surface-container-low p-space-md rounded-xl flex flex-col min-w-[110px] border border-outline-variant/20 hover:border-error/40 transition-colors">
+<span class="text-label-sm text-on-surface-variant uppercase">Pending SLA</span>
+<span class="text-headline-md text-error mt-space-xs" id="stat-overdue">03</span>
+</div>
+</div>
+</section>
+<!-- Main Content Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-margin items-start">
+<!-- Complaint Submission Form (Left Column, 7 cols) -->
+<div class="lg:col-span-7 bg-surface-container rounded-xl p-space-xl flex flex-col gap-space-lg shadow-sm border border-outline-variant/10">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-primary-container/20 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[24px]">report_problem</span>
+</div>
+<div>
+<h2 class="text-headline-sm text-on-surface font-semibold">Submit Faculty &amp; Classroom Complaint</h2>
+<p class="text-body-sm text-on-surface-variant">Immediate dispatch to campus maintenance and IT operations.</p>
+</div>
+</div>
+</div>
+<form class="flex flex-col gap-space-md" id="complaint-form" onsubmit="handleTicketSubmission(event)">
+<!-- Issue Title & Room Selector -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<label class="text-label-md text-on-surface-variant" for="input-title">Issue Title <span class="text-error">*</span></label>
+<input class="bg-surface-container-low text-on-surface px-space-md py-space-md rounded-xl focus:outline-none focus:ring-1 focus:ring-primary text-body-md border border-outline-variant/30" id="input-title" placeholder="e.g. Projector Lamp Failure in Lecture Hall B" required="" type="text"/>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="text-label-md text-on-surface-variant" for="input-room">Room / Building <span class="text-error">*</span></label>
+<select class="bg-surface-container-low text-on-surface px-space-md py-space-md rounded-xl focus:outline-none focus:ring-1 focus:ring-primary text-body-md border border-outline-variant/30 cursor-pointer" id="input-room" required="">
+<option disabled="" selected="" value="">Select Room &amp; Building</option>
+<option value="Science Wing - Room 402">Science Wing - Room 402</option>
+<option value="Engineering Hall - Room 101">Engineering Hall - Room 101</option>
+<option value="Library Auditorium - Main Stage">Library Auditorium - Main Stage</option>
+<option value="Arts &amp; Humanities - Studio 204">Arts &amp; Humanities - Studio 204</option>
+<option value="Lecture Hall B - Campus Center">Lecture Hall B - Campus Center</option>
+<option value="Biotech Complex - Lab 3B">Biotech Complex - Lab 3B</option>
+</select>
+</div>
+</div>
+<!-- Category Selector -->
+<div class="flex flex-col gap-space-xs">
+<label class="text-label-md text-on-surface-variant">Category <span class="text-error">*</span></label>
+<div class="grid grid-cols-2 md:grid-cols-3 gap-space-sm" id="category-radio-group">
+<label class="category-chip flex items-center gap-space-sm p-space-sm bg-surface-container-high rounded-xl cursor-pointer hover:bg-surface-container-high transition-colors border border-primary/60">
+<input checked="" class="accent-primary cursor-pointer" name="category" onchange="updateCategoryHighlight()" type="radio" value="AV / Projector"/>
+<span class="text-body-sm text-on-surface font-semibold">AV / Projector</span>
+</label>
+<label class="category-chip flex items-center gap-space-sm p-space-sm bg-surface-container-low rounded-xl cursor-pointer hover:bg-surface-container-high transition-colors border border-outline-variant/20">
+<input class="accent-primary cursor-pointer" name="category" onchange="updateCategoryHighlight()" type="radio" value="Smart Board"/>
+<span class="text-body-sm text-on-surface">Smart Board</span>
+</label>
+<label class="category-chip flex items-center gap-space-sm p-space-sm bg-surface-container-low rounded-xl cursor-pointer hover:bg-surface-container-high transition-colors border border-outline-variant/20">
+<input class="accent-primary cursor-pointer" name="category" onchange="updateCategoryHighlight()" type="radio" value="Lab Equipment"/>
+<span class="text-body-sm text-on-surface">Lab Equipment</span>
+</label>
+<label class="category-chip flex items-center gap-space-sm p-space-sm bg-surface-container-low rounded-xl cursor-pointer hover:bg-surface-container-high transition-colors border border-outline-variant/20">
+<input class="accent-primary cursor-pointer" name="category" onchange="updateCategoryHighlight()" type="radio" value="HVAC"/>
+<span class="text-body-sm text-on-surface">HVAC</span>
+</label>
+<label class="category-chip flex items-center gap-space-sm p-space-sm bg-surface-container-low rounded-xl cursor-pointer hover:bg-surface-container-high transition-colors border border-outline-variant/20">
+<input class="accent-primary cursor-pointer" name="category" onchange="updateCategoryHighlight()" type="radio" value="Structural"/>
+<span class="text-body-sm text-on-surface">Structural</span>
+</label>
+<label class="category-chip flex items-center gap-space-sm p-space-sm bg-surface-container-low rounded-xl cursor-pointer hover:bg-surface-container-high transition-colors border border-outline-variant/20">
+<input class="accent-primary cursor-pointer" name="category" onchange="updateCategoryHighlight()" type="radio" value="IT &amp; Network"/>
+<span class="text-body-sm text-on-surface">IT &amp; Network</span>
+</label>
+</div>
+</div>
+<!-- Detailed Description -->
+<div class="flex flex-col gap-space-xs">
+<label class="text-label-md text-on-surface-variant" for="input-desc">Detailed Description &amp; Management Notes <span class="text-error">*</span></label>
+<textarea class="bg-surface-container-low text-on-surface p-space-md rounded-xl focus:outline-none focus:ring-1 focus:ring-primary text-body-md border border-outline-variant/30" id="input-desc" placeholder="Describe the malfunction, error codes displayed, or safety concerns for management review..." required="" rows="4"></textarea>
+</div>
+<!-- Media Upload Zone -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="text-label-md text-on-surface-variant">Attachments (Photos &amp; Video)</label>
+<button class="text-label-sm text-primary hover:underline cursor-pointer bg-transparent border-0 p-0" onclick="triggerFileInput(event)" type="button">+ Add More Files</button>
+</div>
+<input accept="image/*,video/*" class="hidden" id="hidden-file-input" multiple="" onchange="handleFileSelected(this)" type="file"/>
+<div class="border-2 border-dashed border-outline-variant/40 rounded-xl p-space-lg flex flex-col items-center justify-center gap-space-sm bg-surface-container-low hover:bg-surface-container-high hover:border-primary/50 transition-all cursor-pointer group" id="drop-zone" onclick="triggerFileInput(event)">
+<span class="material-symbols-outlined text-primary text-[32px] group-hover:scale-110 transition-transform">cloud_upload</span>
+<span class="text-body-sm text-on-surface font-medium">Drag and drop files here, or <span class="text-primary underline">browse</span></span>
+<span class="text-label-sm text-on-surface-variant">Supports PNG, JPG, MP4 up to 50MB</span>
+</div>
+<!-- Previews -->
+<div class="flex flex-col gap-space-sm mt-space-sm bg-surface-container-low p-space-md rounded-xl border border-outline-variant/30" id="upload-panel">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary text-[20px]" id="upload-spinner">check_circle</span>
+<div>
+<span class="text-body-sm font-semibold text-on-surface block" id="upload-status-title">Attachments Ready</span>
+<span class="text-label-sm text-on-surface-variant" id="upload-status-sub">Upload complete • 2 of 2 files ready</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer" id="btn-pause-upload" onclick="togglePauseUpload()" title="Pause / Resume Upload" type="button">
+<span class="material-symbols-outlined text-[18px]" id="pause-icon">pause</span>
+</button>
+<button class="p-1 rounded text-error hover:bg-error/10 transition-colors cursor-pointer" id="btn-cancel-upload" onclick="cancelUpload()" title="Cancel Upload" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</div>
+<div class="w-full bg-surface-container-highest h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full transition-all duration-300" id="upload-progress-bar" style="width: 100%;"></div>
+</div>
+<div class="flex flex-col gap-space-xs pt-space-xs border-t border-outline-variant/20" id="files-list">
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant" id="file-row-1">
+<div class="flex items-center gap-1.5 truncate max-w-[280px]">
+<span class="material-symbols-outlined text-[14px] text-primary">videocam</span>
+<span class="text-on-surface truncate">lecture_hall_malfunction.mp4</span>
+<span class="text-outline">(42.8 MB / 58.0 MB)</span>
+</div>
+<span class="text-tertiary font-medium text-[10px]" id="file-1-status">Completed</span>
+</div>
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant">
+<div class="flex items-center gap-1.5 truncate max-w-[280px]">
+<span class="material-symbols-outlined text-[14px] text-tertiary">check_circle</span>
+<span class="text-on-surface truncate">projector_unit_diagnostic.jpg</span>
+<span class="text-outline">(3.2 MB / 3.2 MB)</span>
+</div>
+<span class="text-tertiary font-medium text-[10px]">Completed</span>
+</div>
+</div>
+</div>
+</div>
+<button class="mt-space-md w-full bg-primary text-on-primary py-space-md rounded-xl font-semibold flex items-center justify-center gap-space-sm hover:opacity-95 hover:shadow-lg active:scale-[0.99] transition-all shadow-sm cursor-pointer" id="btn-submit-ticket" type="submit">
+<span class="material-symbols-outlined text-[18px]">send</span>
+  Submit Priority Ticket
+</button>
+</form>
+</div>
+<!-- Complaint History & Escalation Tracker (Right Column, 5 cols) -->
+<div class="lg:col-span-5 flex flex-col gap-space-lg">
+<div class="bg-surface-container rounded-xl p-space-xl flex flex-col gap-space-lg shadow-sm border border-outline-variant/10">
+<div class="flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-tertiary-container/20 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[24px]">history</span>
+</div>
+<div>
+<div class="flex items-center gap-space-xs">
+<h2 class="text-headline-sm text-on-surface font-semibold">Complaint History</h2>
+<span class="px-space-xs py-0.5 rounded text-[10px] uppercase font-mono tracking-wider bg-primary/10 text-primary font-semibold border border-primary/20" id="history-total-tag">8 tickets</span>
+</div>
+<p class="text-body-sm text-on-surface-variant">Track status and management notes • <span class="text-primary text-[11px]">↓ Scroll to view older records</span></p>
+</div>
+</div>
+<button class="px-space-sm py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container-high text-primary hover:text-on-surface border border-outline-variant/30 hover:border-primary/40 text-label-sm font-semibold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 shadow-sm active:scale-95" id="btn-download-csv" onclick="downloadComplaintsCSV()" title="Download Complaint History as CSV" type="button">
+<span class="material-symbols-outlined text-[16px]">download</span>
+<span>Download CSV</span>
+</button>
+</div>
+<!-- Search & Filters -->
+<div class="flex flex-col gap-space-sm pt-space-xs">
+<div class="relative flex items-center w-full">
+<span class="material-symbols-outlined text-outline absolute left-2 text-[18px]">search</span>
+<input class="w-full bg-surface-container-low text-on-surface pl-8 pr-8 py-space-xs rounded-xl focus:outline-none focus:ring-1 focus:ring-primary text-body-sm placeholder:text-on-surface-variant/60 border border-outline-variant/20" id="history-search-input" oninput="filterTicketCards()" placeholder="Search reports, rooms or notes..." type="text"/>
+<button class="absolute right-2.5 text-outline hover:text-on-surface text-[14px] cursor-pointer" onclick="clearSearch()" title="Clear search" type="button">✕</button>
+</div>
+<div class="grid grid-cols-3 gap-space-xs">
+<select class="bg-surface-container-low text-on-surface px-space-xs py-1.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary text-[11px] border border-outline-variant/20 cursor-pointer" id="filter-status-select" onchange="onSelectFilterChange()">
+<option value="all">All Statuses</option>
+<option value="completed">Completed</option>
+<option value="overdue">Incomplete / Overdue</option>
+<option value="in progress">In Progress</option>
+</select>
+<select class="bg-surface-container-low text-on-surface px-space-xs py-1.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary text-[11px] border border-outline-variant/20 cursor-pointer" id="filter-category-select" onchange="filterTicketCards()">
+<option value="all">All Categories</option>
+<option value="av / projector">AV / Projector</option>
+<option value="smart board">Smart Board</option>
+<option value="hvac">HVAC</option>
+<option value="lab equipment">Lab Equipment</option>
+<option value="it &amp; network">IT &amp; Network</option>
+<option value="structural">Structural</option>
+</select>
+<select class="bg-surface-container-low text-on-surface px-space-xs py-1.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary text-[11px] border border-outline-variant/20 cursor-pointer" id="sort-order-select" onchange="sortTicketCards()">
+<option value="newest">Newest First</option>
+<option value="oldest">Oldest First</option>
+<option value="urgency">Urgency / SLA</option>
+</select>
+</div>
+<!-- Status Quick Chips -->
+<div class="flex items-center gap-space-xs overflow-x-auto pt-space-xs pb-1" id="status-chips-bar">
+<button class="chip-filter px-space-sm py-1 rounded-full text-label-sm bg-primary text-on-primary font-semibold flex items-center gap-1 cursor-pointer transition-all shadow-sm" data-status-filter="all" onclick="setStatusChipFilter(this, 'all')" type="button">
+<span>All</span><span class="text-[10px] opacity-90" id="chip-count-all">(8)</span>
+</button>
+<button class="chip-filter px-space-sm py-1 rounded-full text-label-sm bg-surface-container-low hover:bg-surface-container-high text-error font-medium flex items-center gap-1 cursor-pointer transition-colors border border-outline-variant/20" data-status-filter="overdue" onclick="setStatusChipFilter(this, 'overdue')" type="button">
+<span>Overdue</span><span class="text-[10px] opacity-90" id="chip-count-overdue">(3)</span>
+</button>
+<button class="chip-filter px-space-sm py-1 rounded-full text-label-sm bg-surface-container-low hover:bg-surface-container-high text-primary font-medium flex items-center gap-1 cursor-pointer transition-colors border border-outline-variant/20" data-status-filter="in progress" onclick="setStatusChipFilter(this, 'in progress')" type="button">
+<span>In Progress</span><span class="text-[10px] opacity-90" id="chip-count-progress">(2)</span>
+</button>
+<button class="chip-filter px-space-sm py-1 rounded-full text-label-sm bg-surface-container-low hover:bg-surface-container-high text-tertiary font-medium flex items-center gap-1 cursor-pointer transition-colors border border-outline-variant/20" data-status-filter="completed" onclick="setStatusChipFilter(this, 'completed')" type="button">
+<span>Completed</span><span class="text-[10px] opacity-90" id="chip-count-completed">(3)</span>
+</button>
+</div>
+</div>
+<!-- History List Items Container: Explicit 440px height, touch scroll, custom scrollbar -->
+<div class="complaint-history-scroll pr-1.5" id="tickets-container" style="height: 440px; max-height: 440px; overflow-y: auto !important; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 12px;">
+<!-- Card 1 (In Progress) -->
+<div class="ticket-card bg-surface-container-low p-space-md rounded-xl flex flex-col gap-space-sm border border-outline-variant/20 hover:border-primary/30 transition-all shrink-0" data-category="it &amp; network" data-date="2024-10-24" data-status="in progress" data-urgency="2">
+<div class="flex items-center justify-between">
+<span class="text-label-sm text-primary font-mono font-semibold">#CR-8521</span>
+<span class="px-space-sm py-0.5 rounded-full text-label-sm bg-primary/10 text-primary flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span> In Progress</span>
+</div>
+<h3 class="ticket-title text-body-lg text-on-surface font-semibold">Ethernet Port Dropout in Podium</h3>
+<div class="flex justify-between items-center text-body-sm text-on-surface-variant">
+<span>Submitted: Today, 08:30 AM</span>
+<span class="text-primary font-medium">Assigned to IT Network</span>
+</div>
+<div class="bg-surface-container p-space-sm rounded-lg text-body-sm text-on-surface-variant italic">"Technician dispatched to test wall jack RJ-45 termination in Hall B."</div>
+</div>
+<!-- Card 2 (Overdue) -->
+<div class="ticket-card bg-surface-container-low p-space-md rounded-xl flex flex-col gap-space-sm border border-outline-variant/20 hover:border-primary/30 transition-all shrink-0" data-category="smart board" data-date="2024-10-18" data-status="overdue" data-urgency="3">
+<div class="flex items-center justify-between">
+<span class="text-label-sm text-primary font-mono font-semibold">#CR-8510</span>
+<span class="status-tag px-space-sm py-0.5 rounded-full text-label-sm bg-error/10 text-error flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-error animate-pulse"></span> Overdue / Incomplete</span>
+</div>
+<h3 class="ticket-title text-body-lg text-on-surface font-semibold">Smart Board Touch Calibration Error</h3>
+<div class="flex justify-between items-center text-body-sm text-on-surface-variant">
+<span>Submitted: Oct 18, 2024</span>
+<span class="text-error font-medium">Overdue (48h SLA)</span>
+</div>
+<div class="bg-surface-container p-space-sm rounded-lg text-body-sm text-on-surface-variant italic">"Waiting for replacement driver chip from vendor. Escalated to Dept Chair."</div>
+<div class="pt-space-xs flex flex-col gap-space-xs">
+<button class="escalate-btn w-full bg-surface-container-high hover:bg-primary hover:text-on-primary text-on-surface py-2 rounded-lg text-label-md font-semibold transition-all flex items-center justify-center gap-space-sm cursor-pointer shadow-sm active:scale-[0.98]" onclick="triggerEscalation(this, '#CR-8510')" type="button">
+<span class="material-symbols-outlined text-[16px]">warning</span> Escalate / Second Complaint
+</button>
+<div class="escalation-badge hidden bg-tertiary/10 text-tertiary border border-tertiary/30 p-2 rounded-lg text-center text-label-sm font-semibold">
+  ✓ Escalated to Management (2nd Notice Dispatched)
+</div>
+</div>
+</div>
+<!-- Card 3 (Completed) -->
+<div class="ticket-card bg-surface-container-low p-space-md rounded-xl flex flex-col gap-space-sm border border-outline-variant/20 hover:border-primary/30 transition-all shrink-0" data-category="hvac" data-date="2024-10-14" data-status="completed" data-urgency="1">
+<div class="flex items-center justify-between">
+<span class="text-label-sm text-primary font-mono font-semibold">#CR-8492</span>
+<span class="px-space-sm py-0.5 rounded-full text-label-sm bg-tertiary/10 text-tertiary flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Completed</span>
+</div>
+<h3 class="ticket-title text-body-lg text-on-surface font-semibold">HVAC Temperature Malfunction - Room 302</h3>
+<div class="flex justify-between items-center text-body-sm text-on-surface-variant">
+<span>Submitted: Oct 14, 2024</span>
+<span class="text-tertiary font-medium">Resolved by Tech Team B</span>
+</div>
+<div class="bg-surface-container p-space-sm rounded-lg text-body-sm text-on-surface-variant italic">"Thermostat recalibrated and air filter replaced. Operating normally."</div>
+</div>
+<!-- Card 4 (In Progress) -->
+<div class="ticket-card bg-surface-container-low p-space-md rounded-xl flex flex-col gap-space-sm border border-outline-variant/20 hover:border-primary/30 transition-all shrink-0" data-category="av / projector" data-date="2024-10-11" data-status="in progress" data-urgency="2">
+<div class="flex items-center justify-between">
+<span class="text-label-sm text-primary font-mono font-semibold">#CR-8440</span>
+<span class="px-space-sm py-0.5 rounded-full text-label-sm bg-primary/10 text-primary flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span> In Progress</span>
+</div>
+<h3 class="ticket-title text-body-lg text-on-surface font-semibold">Audio Amplifier Buzzing in Hall C</h3>
+<div class="flex justify-between items-center text-body-sm text-on-surface-variant">
+<span>Submitted: Oct 11, 2024</span>
+<span class="text-primary font-medium">Assigned to AV Operations</span>
+</div>
+<div class="bg-surface-container p-space-sm rounded-lg text-body-sm text-on-surface-variant italic">"Ground loop isolator installed on mic circuit; final acoustic checks ongoing."</div>
+</div>
+<!-- Card 5 (Overdue) -->
+<div class="ticket-card bg-surface-container-low p-space-md rounded-xl flex flex-col gap-space-sm border border-outline-variant/20 hover:border-primary/30 transition-all shrink-0" data-category="structural" data-date="2024-10-08" data-status="overdue" data-urgency="3">
+<div class="flex items-center justify-between">
+<span class="text-label-sm text-primary font-mono font-semibold">#CR-8412</span>
+<span class="status-tag px-space-sm py-0.5 rounded-full text-label-sm bg-error/10 text-error flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-error animate-pulse"></span> Overdue / Incomplete</span>
+</div>
+<h3 class="ticket-title text-body-lg text-on-surface font-semibold">Broken Power Socket at Lab Bench 4</h3>
+<div class="flex justify-between items-center text-body-sm text-on-surface-variant">
+<span>Submitted: Oct 08, 2024</span>
+<span class="text-error font-medium">Overdue (Safety Priority)</span>
+</div>
+<div class="bg-surface-container p-space-sm rounded-lg text-body-sm text-on-surface-variant italic">"Cracked faceplate and intermittent voltage. Circuit isolated at breaker panel."</div>
+<div class="pt-space-xs flex flex-col gap-space-xs">
+<button class="escalate-btn w-full bg-surface-container-high hover:bg-primary hover:text-on-primary text-on-surface py-2 rounded-lg text-label-md font-semibold transition-all flex items-center justify-center gap-space-sm cursor-pointer shadow-sm active:scale-[0.98]" onclick="triggerEscalation(this, '#CR-8412')" type="button">
+<span class="material-symbols-outlined text-[16px]">warning</span> Escalate / Second Complaint
+</button>
+<div class="escalation-badge hidden bg-tertiary/10 text-tertiary border border-tertiary/30 p-2 rounded-lg text-center text-label-sm font-semibold">
+  ✓ Escalated to Management (2nd Notice Dispatched)
+</div>
+</div>
+</div>
+<!-- Card 6 (Completed) -->
+<div class="ticket-card bg-surface-container-low p-space-md rounded-xl flex flex-col gap-space-sm border border-outline-variant/20 hover:border-primary/30 transition-all shrink-0" data-category="structural" data-date="2024-10-02" data-status="completed" data-urgency="1">
+<div class="flex items-center justify-between">
+<span class="text-label-sm text-primary font-mono font-semibold">#CR-8390</span>
+<span class="px-space-sm py-0.5 rounded-full text-label-sm bg-tertiary/10 text-tertiary flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Completed</span>
+</div>
+<h3 class="ticket-title text-body-lg text-on-surface font-semibold">Ceiling Water Seepage near Whiteboard</h3>
+<div class="flex justify-between items-center text-body-sm text-on-surface-variant">
+<span>Submitted: Oct 02, 2024</span>
+<span class="text-tertiary font-medium">Resolved by Facility EHS</span>
+</div>
+<div class="bg-surface-container p-space-sm rounded-lg text-body-sm text-on-surface-variant italic">"Roof storm drain unblocked and drywall patch sealed and repainted."</div>
+</div>
+<!-- Card 7 (Completed) -->
+<div class="ticket-card bg-surface-container-low p-space-md rounded-xl flex flex-col gap-space-sm border border-outline-variant/20 hover:border-primary/30 transition-all shrink-0" data-category="av / projector" data-date="2024-09-28" data-status="completed" data-urgency="1">
+<div class="flex items-center justify-between">
+<span class="text-label-sm text-primary font-mono font-semibold">#CR-8355</span>
+<span class="px-space-sm py-0.5 rounded-full text-label-sm bg-tertiary/10 text-tertiary flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Completed</span>
+</div>
+<h3 class="ticket-title text-body-lg text-on-surface font-semibold">Broken Projector Remote &amp; Infrared Sensor</h3>
+<div class="flex justify-between items-center text-body-sm text-on-surface-variant">
+<span>Submitted: Sep 28, 2024</span>
+<span class="text-tertiary font-medium">Resolved by AV Operations</span>
+</div>
+<div class="bg-surface-container p-space-sm rounded-lg text-body-sm text-on-surface-variant italic">"Replaced hand transmitter unit and realigned ceiling-mounted optical IR receiver."</div>
+</div>
+<!-- Card 8 (Overdue) -->
+<div class="ticket-card bg-surface-container-low p-space-md rounded-xl flex flex-col gap-space-sm border border-outline-variant/20 hover:border-primary/30 transition-all shrink-0" data-category="lab equipment" data-date="2024-09-21" data-status="overdue" data-urgency="3">
+<div class="flex items-center justify-between">
+<span class="text-label-sm text-primary font-mono font-semibold">#CR-8280</span>
+<span class="status-tag px-space-sm py-0.5 rounded-full text-label-sm bg-error/10 text-error flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-error animate-pulse"></span> Overdue / Incomplete</span>
+</div>
+<h3 class="ticket-title text-body-lg text-on-surface font-semibold">Fume Hood Air Velocity Alarm Triggering</h3>
+<div class="flex justify-between items-center text-body-sm text-on-surface-variant">
+<span>Submitted: Sep 21, 2024</span>
+<span class="text-error font-medium">Overdue (Critical Lab SLA)</span>
+</div>
+<div class="bg-surface-container p-space-sm rounded-lg text-body-sm text-on-surface-variant italic">"Blower exhaust motor belt replacement pending procurement sign-off."</div>
+<div class="pt-space-xs flex flex-col gap-space-xs">
+<button class="escalate-btn w-full bg-surface-container-high hover:bg-primary hover:text-on-primary text-on-surface py-2 rounded-lg text-label-md font-semibold transition-all flex items-center justify-center gap-space-sm cursor-pointer shadow-sm active:scale-[0.98]" onclick="triggerEscalation(this, '#CR-8280')" type="button">
+<span class="material-symbols-outlined text-[16px]">warning</span> Escalate / Second Complaint
+</button>
+<div class="escalation-badge hidden bg-tertiary/10 text-tertiary border border-tertiary/30 p-2 rounded-lg text-center text-label-sm font-semibold">
+  ✓ Escalated to Management (2nd Notice Dispatched)
+</div>
+</div>
+</div>
+<div class="hidden text-center py-8 text-on-surface-variant text-body-md bg-surface-container-low rounded-xl border border-outline-variant/20" id="no-results-msg">
+<span class="material-symbols-outlined text-[32px] text-outline mb-1 block">search_off</span>
+  No complaints found matching your filters.
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/20 text-on-surface-variant text-[11px]">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px] text-primary">swap_vert</span> Use trackpad or scrollbar to navigate history</span>
+<span class="text-outline font-mono" id="loaded-records-count">Showing 8 records</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Toast Notification Overlay -->
+<div class="fixed bottom-6 right-6 bg-surface-container-highest border border-primary/40 text-on-surface px-space-lg py-space-md rounded-xl shadow-2xl flex items-center gap-space-md transition-all duration-300 z-50 max-w-md translate-y-32 opacity-0 pointer-events-none" id="toast-notification">
+<div class="w-9 h-9 rounded-full bg-tertiary/20 flex items-center justify-center text-tertiary shrink-0" id="toast-icon-wrapper">
+<span class="material-symbols-outlined text-[20px]" id="toast-icon">check_circle</span>
+</div>
+<div>
+<h4 class="text-body-md font-semibold" id="toast-title">View Navigation</h4>
+<p class="text-body-sm text-on-surface-variant" id="toast-desc">Switched workspace context to Technician View.</p>
+</div>
+<button class="ml-auto text-outline hover:text-on-surface text-sm cursor-pointer p-1" onclick="dismissToast()" type="button">✕</button>
+</div>
+</div></main><!-- Slide-out Notification Drawer Backdrop --><div class="fixed inset-0 bg-black/60 z-50 hidden transition-opacity opacity-0 backdrop-blur-sm" id="profile-modal-backdrop" onclick="closeFacultyProfileModal()"></div><div class="fixed inset-0 z-50 hidden items-center justify-center p-space-md pointer-events-none" id="profile-modal"><div class="bg-surface-container border border-outline-variant/30 rounded-xl shadow-2xl w-full max-w-md p-space-lg flex flex-col gap-space-md text-on-surface transform transition-all duration-300 scale-95 opacity-0 pointer-events-auto" id="profile-modal-card"><div class="flex items-start justify-between pb-space-xs border-b border-outline-variant/20"><div class="flex items-center gap-space-sm"><div class="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-on-primary shadow-sm ring-2 ring-primary/40"><span class="material-symbols-outlined text-[28px]">person</span></div><div><h3 class="text-headline-sm font-semibold text-on-surface leading-tight">Dr. Alan Grant</h3><p class="text-label-sm text-primary font-medium tracking-wide">Senior Faculty • Science &amp; Paleobiology</p></div></div><button aria-label="Close Profile" class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer" onclick="closeFacultyProfileModal()" type="button"><span class="material-symbols-outlined text-[20px]">close</span></button></div><div class="flex flex-col gap-space-xs text-body-sm bg-surface-container-low p-space-md rounded-xl border border-outline-variant/20"><div class="flex justify-between items-center py-1 border-b border-outline-variant/10"><span class="text-on-surface-variant">Faculty ID</span><span class="font-mono font-semibold text-primary">FAC-4029-SCI</span></div><div class="flex justify-between items-center py-1 border-b border-outline-variant/10"><span class="text-on-surface-variant">Department Office</span><span class="text-on-surface font-medium">Science Wing 402</span></div><div class="flex justify-between items-center py-1 border-b border-outline-variant/10"><span class="text-on-surface-variant">Direct Extension</span><span class="font-mono text-on-surface font-medium">ext. 4820</span></div><div class="flex justify-between items-center py-1"><span class="text-on-surface-variant">Escalation Priority Tier</span><span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider bg-tertiary/20 text-tertiary border border-tertiary/30">Level 1 Faculty SLA</span></div></div><div class="grid grid-cols-2 gap-space-sm"><div class="bg-surface-container-high p-space-sm rounded-lg text-center"><span class="text-label-sm text-on-surface-variant block uppercase">Assigned Labs</span><span class="text-headline-sm font-bold text-primary">4 Rooms</span></div><div class="bg-surface-container-high p-space-sm rounded-lg text-center"><span class="text-label-sm text-on-surface-variant block uppercase">Resolution Rate</span><span class="text-headline-sm font-bold text-tertiary">94.2%</span></div></div><div class="flex items-center gap-space-sm pt-space-xs"><button class="flex-1 bg-surface-container-high hover:bg-surface-container-highest text-on-surface py-2 rounded-lg text-label-md font-semibold transition-colors cursor-pointer border border-outline-variant/20" onclick="showToast('Faculty office hours &amp; schedule exported to calendar.', 'Calendar Sync'); closeFacultyProfileModal();" type="button">Schedule &amp; Labs</button><button class="flex-1 bg-primary text-on-primary hover:opacity-95 py-2 rounded-lg text-label-md font-semibold transition-all cursor-pointer shadow-sm" onclick="showToast('Faculty Profile preferences updated.', 'Profile Preferences'); closeFacultyProfileModal();" type="button">Account Settings</button></div></div></div><div class="fixed inset-0 bg-black/60 z-40 hidden transition-opacity opacity-0" id="notification-backdrop" onclick="closeNotificationDrawer()"></div><!-- Slide-out Notification Drawer Container --><aside aria-label="Notifications Drawer" class="fixed inset-y-0 right-0 z-50 w-96 max-w-full bg-[#0d162b] border-l border-[#223055] shadow-2xl transition-transform duration-300 transform translate-x-full flex flex-col text-on-surface" id="notification-drawer"><!-- Drawer Header --><div class="p-space-lg border-b border-[#223055] flex flex-col gap-space-sm bg-surface-container-low/60 backdrop-blur-sm"><div class="flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[20px]">notifications</span></div><div class="flex items-center gap-space-xs"><h3 class="text-headline-sm font-semibold text-on-surface">Notifications</h3><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary text-on-primary-container" id="drawer-unread-count-badge">3 New</span></div></div><button aria-label="Close notifications panel" class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer" id="close-notifications-btn" onclick="closeNotificationDrawer()" type="button"><span class="material-symbols-outlined text-[20px]">close</span></button></div><div class="flex items-center justify-between pt-1"><div class="flex items-center gap-1.5" id="notif-filter-chips"><button class="px-2.5 py-1 rounded-md text-label-sm font-semibold bg-primary text-on-primary transition-all cursor-pointer shadow-sm notif-tab-chip" data-notif-filter="all" onclick="filterDrawerNotifications('all', this)" type="button">All</button><button class="px-2.5 py-1 rounded-md text-label-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all cursor-pointer notif-tab-chip" data-notif-filter="alerts" onclick="filterDrawerNotifications('alerts', this)" type="button">Alerts</button><button class="px-2.5 py-1 rounded-md text-label-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all cursor-pointer notif-tab-chip" data-notif-filter="updates" onclick="filterDrawerNotifications('updates', this)" type="button">Updates</button></div><button class="text-label-sm text-primary hover:text-primary-fixed hover:underline cursor-pointer font-medium transition-colors" id="btn-mark-all-read" onclick="markAllNotificationsAsRead()" type="button">Mark all as read</button></div></div><!-- Drawer Notification Cards List --><div class="flex-1 overflow-y-auto notification-scroll p-space-md flex flex-col gap-space-sm" id="notification-list-container"><!-- Item 1: Urgent Escalation --><div class="notification-item unread p-space-md rounded-xl bg-surface-container-low border border-error/40 hover:border-error/70 transition-all flex flex-col gap-space-xs relative group cursor-pointer" data-category="alerts" onclick="markSingleNotificationAsRead(this)"><div class="flex items-center justify-between"><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-error unread-indicator animate-pulse"></span><span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider bg-error/20 text-error border border-error/30">Urgent Escalation</span></div><span class="text-label-sm text-on-surface-variant font-mono">5m ago</span></div><h4 class="text-body-md font-semibold text-on-surface mt-0.5">Escalation Acknowledged: #CR-8510</h4><p class="text-body-sm text-on-surface-variant leading-relaxed">Your escalation for <span class="text-primary font-mono">#CR-8510</span> (Smart Board Touch Calibration Error) has been assigned to Senior Field Lead Marcus Vance. Est. arrival: 10:15 AM.</p><div class="flex items-center gap-2 pt-1 text-[11px] text-error font-medium"><span class="material-symbols-outlined text-[15px]">priority_high</span> Level 1 Management Dispatch</div></div><!-- Item 2: Part Dispatched --><div class="notification-item unread p-space-md rounded-xl bg-surface-container-low border border-primary/30 hover:border-primary/60 transition-all flex flex-col gap-space-xs relative group cursor-pointer" data-category="updates" onclick="markSingleNotificationAsRead(this)"><div class="flex items-center justify-between"><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-primary unread-indicator"></span><span class="px-2 py-0.5 rounded text-[10px] uppercase font-semibold tracking-wider bg-primary/20 text-primary border border-primary/30">Part Dispatched</span></div><span class="text-label-sm text-on-surface-variant font-mono">35m ago</span></div><h4 class="text-body-md font-semibold text-on-surface mt-0.5">Hardware In-Transit: Room 402</h4><p class="text-body-sm text-on-surface-variant leading-relaxed">Technician dispatched replacement RJ-45 podium termination hardware for Room 402 (<span class="text-primary font-mono">#CR-8521</span>).</p><div class="flex items-center gap-2 pt-1 text-[11px] text-primary font-medium"><span class="material-symbols-outlined text-[15px]">local_shipping</span> En route to Science Wing</div></div><!-- Item 3: Ticket Resolved --><div class="notification-item unread p-space-md rounded-xl bg-surface-container-low border border-tertiary/30 hover:border-tertiary/60 transition-all flex flex-col gap-space-xs relative group cursor-pointer" data-category="updates" onclick="markSingleNotificationAsRead(this)"><div class="flex items-center justify-between"><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-tertiary unread-indicator"></span><span class="px-2 py-0.5 rounded text-[10px] uppercase font-semibold tracking-wider bg-tertiary/20 text-tertiary border border-tertiary/30">Ticket Resolved</span></div><span class="text-label-sm text-on-surface-variant font-mono">2h ago</span></div><h4 class="text-body-md font-semibold text-on-surface mt-0.5">HVAC Recalibration Completed</h4><p class="text-body-sm text-on-surface-variant leading-relaxed">HVAC calibration completed for Room 302. Temperature sensor reset to 71°F.</p><div class="flex items-center gap-2 pt-1 text-[11px] text-tertiary font-medium"><span class="material-symbols-outlined text-[15px]">check_circle</span> Verified by Facilities Lead</div></div><!-- Item 4: Scheduled Maintenance --><div class="notification-item p-space-md rounded-xl bg-surface-container-low/70 border border-outline-variant/20 hover:border-outline-variant/40 transition-all flex flex-col gap-space-xs relative group cursor-pointer opacity-75" data-category="alerts" onclick="markSingleNotificationAsRead(this)"><div class="flex items-center justify-between"><div class="flex items-center gap-1.5"><span class="px-2 py-0.5 rounded text-[10px] uppercase font-semibold tracking-wider bg-surface-container-high text-on-surface-variant border border-outline-variant/30">Campus Notice</span></div><span class="text-label-sm text-on-surface-variant font-mono">Yesterday</span></div><h4 class="text-body-md font-medium text-on-surface mt-0.5">Scheduled Maintenance Notice</h4><p class="text-body-sm text-on-surface-variant leading-relaxed">Campus-wide Wi-Fi firmware update scheduled for tonight at 11:00 PM.</p><div class="flex items-center gap-2 pt-1 text-[11px] text-on-surface-variant font-medium"><span class="material-symbols-outlined text-[15px]">info</span> IT Infrastructure Operations</div></div><div class="hidden text-center py-10 text-on-surface-variant text-body-sm" id="no-drawer-notifs"><span class="material-symbols-outlined text-[28px] text-outline mb-1 block">notifications_off</span>No notifications in this category.</div></div><!-- Drawer Footer --><div class="p-space-md border-t border-[#223055] bg-surface-container-low/60 flex items-center justify-between text-body-sm"><button class="flex items-center gap-1.5 text-on-surface-variant hover:text-on-surface text-label-sm font-medium transition-colors cursor-pointer" onclick="showToast('Opened Faculty Notification Preferences', 'Settings')" type="button"><span class="material-symbols-outlined text-[16px]">tune</span> Notification Settings</button><button class="text-label-sm text-error/80 hover:text-error hover:underline transition-colors cursor-pointer font-medium" onclick="clearAllNotifications()" type="button">Clear All</button></div></aside><footer class="w-full bg-surface-container-low border-t border-outline-variant/10 py-space-md mt-auto"><div class="max-w-7xl mx-auto px-gutter flex flex-col md:flex-row items-center justify-between text-on-surface-variant text-body-sm gap-2"><div>© 2024 CampusResolve Systems. All rights reserved.</div><div class="flex items-center gap-space-md text-[12px]"><span class="text-primary cursor-pointer hover:underline" onclick="showToast('Campus IT Helpline: ext 4357 / it-help@campus.edu', 'Helpdesk Info')">IT Helpdesk Support</span><span>•</span><span class="text-primary cursor-pointer hover:underline" onclick="showToast('SLA Policy: Critical (4h), High (24h), Medium (48h)', 'Campus SLA Rules')">SLA Policies</span></div></div></footer>
+<script>
+  let isUploadPaused = false;
+  let uploadTimer = null;
+  let uploadProgress = 74;
+  let activeFilterChip = 'all';
+
+  function initUploadTimer() {
+    if (uploadTimer) clearInterval(uploadTimer);
+    uploadTimer = setInterval(() => {
+      if (!isUploadPaused && uploadProgress < 100) {
+        uploadProgress = Math.min(100, uploadProgress + 2);
+        const pBar = document.getElementById('upload-progress-bar');
+        const fStatus = document.getElementById('file-1-status');
+        const sub = document.getElementById('upload-status-sub');
+        if (pBar) pBar.style.width = uploadProgress + '%';
+        if (fStatus) fStatus.textContent = uploadProgress + '%';
+        if (sub) {
+          if (uploadProgress >= 100) {
+            sub.textContent = 'Upload complete • 2 of 2 files ready';
+            if (fStatus) {
+              fStatus.textContent = 'Completed';
+              fStatus.className = 'text-tertiary font-medium text-[10px]';
+            }
+            const spinner = document.getElementById('upload-spinner');
+            if (spinner) {
+              spinner.classList.remove('animate-spin');
+              spinner.textContent = 'check_circle';
+              spinner.className = 'material-symbols-outlined text-tertiary text-[20px]';
+            }
+            const title = document.getElementById('upload-status-title');
+            if (title) title.textContent = 'Attachments Ready';
+          } else {
+            const rem = Math.max(1, Math.round((100 - uploadProgress) * 0.58));
+            sub.textContent = `Uploading: ${uploadProgress}% • ${rem.toFixed(1)} MB remaining • Est. ~${Math.ceil(rem / 1.8)}s (1.8 MB/s)`;
+          }
+        }
+      }
+    }, 1500);
+  }
+
+  function showToast(message, title = 'Notification', isError = false) {
+    const toast = document.getElementById('toast-notification');
+    const toastTitle = document.getElementById('toast-title');
+    const toastDesc = document.getElementById('toast-desc');
+    const iconWrapper = document.getElementById('toast-icon-wrapper');
+    const icon = document.getElementById('toast-icon');
+
+    if (!toast) return;
+
+    toastTitle.textContent = title;
+    toastDesc.textContent = message;
+
+    if (isError) {
+      iconWrapper.className = 'w-9 h-9 rounded-full bg-error/20 flex items-center justify-center text-error shrink-0';
+      icon.textContent = 'error';
+    } else {
+      iconWrapper.className = 'w-9 h-9 rounded-full bg-tertiary/20 flex items-center justify-center text-tertiary shrink-0';
+      icon.textContent = 'check_circle';
+    }
+
+    toast.classList.remove('translate-y-32', 'opacity-0', 'pointer-events-none');
+    
+    if (window.toastTimeout) clearTimeout(window.toastTimeout);
+    window.toastTimeout = setTimeout(() => {
+      dismissToast();
+    }, 4500);
+  }
+
+  function dismissToast() {
+    const toast = document.getElementById('toast-notification');
+    if (toast) {
+      toast.classList.add('translate-y-32', 'opacity-0', 'pointer-events-none');
+    }
+  }
+
+  function switchNavTab(element, viewName) {
+    document.querySelectorAll('#top-nav .nav-tab').forEach(tab => {
+      tab.classList.remove('bg-primary-container', 'text-on-primary-container', 'font-semibold', 'shadow-sm');
+      tab.classList.add('text-on-surface-variant');
+    });
+    element.classList.remove('text-on-surface-variant');
+    element.classList.add('bg-primary-container', 'text-on-primary-container', 'font-semibold', 'shadow-sm');
+    showToast(`Switched workspace context to ${viewName} View.`, 'View Navigation');
+  }
+
+  function updateCategoryHighlight() {
+    const labels = document.querySelectorAll('#category-radio-group .category-chip');
+    labels.forEach(label => {
+      const radio = label.querySelector('input[type="radio"]');
+      const textSpan = label.querySelector('span');
+      if (radio && radio.checked) {
+        label.className = 'category-chip flex items-center gap-space-sm p-space-sm bg-surface-container-high rounded-xl cursor-pointer hover:bg-surface-container-high transition-colors border border-primary/60';
+        if (textSpan) textSpan.className = 'text-body-sm text-on-surface font-semibold';
+      } else {
+        label.className = 'category-chip flex items-center gap-space-sm p-space-sm bg-surface-container-low rounded-xl cursor-pointer hover:bg-surface-container-high transition-colors border border-outline-variant/20';
+        if (textSpan) textSpan.className = 'text-body-sm text-on-surface';
+      }
+    });
+  }
+
+  function triggerFileInput(event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    const input = document.getElementById('hidden-file-input');
+    if (input) input.click();
+  }
+
+  function togglePauseUpload() {
+    const btn = document.getElementById('btn-pause-upload');
+    const icon = document.getElementById('pause-icon');
+    const spinner = document.getElementById('upload-spinner');
+    const sub = document.getElementById('upload-status-sub');
+    
+    isUploadPaused = !isUploadPaused;
+    if (isUploadPaused) {
+      if (icon) icon.textContent = 'play_arrow';
+      if (btn) btn.title = 'Resume Upload';
+      if (spinner) {
+        spinner.classList.remove('animate-spin');
+        spinner.classList.add('text-outline');
+      }
+      if (sub) sub.textContent = `Paused by user • ${(100 - uploadProgress) * 0.58} MB remaining`;
+      showToast('Media upload paused.', 'Upload Status');
+    } else {
+      if (icon) icon.textContent = 'pause';
+      if (btn) btn.title = 'Pause Upload';
+      if (spinner) {
+        spinner.classList.add('animate-spin');
+        spinner.classList.remove('text-outline');
+      }
+      if (sub) sub.textContent = `Uploading: ${uploadProgress}% • ${(100 - uploadProgress) * 0.58} MB remaining • Est. ~12s (1.8 MB/s)`;
+      showToast('Media upload resumed.', 'Upload Status');
+    }
+  }
+
+  function cancelUpload() {
+    const panel = document.getElementById('upload-panel');
+    if (panel) panel.style.display = 'none';
+    if (uploadTimer) clearInterval(uploadTimer);
+    showToast('File upload cancelled and queue cleared.', 'Upload Cancelled');
+  }
+
+  function handleFileSelected(input) {
+    if (input && input.files && input.files.length > 0) {
+      const panel = document.getElementById('upload-panel');
+      if (panel) panel.style.display = 'flex';
+      const file = input.files[0];
+      const title = document.getElementById('upload-status-title');
+      if (title) title.textContent = `Uploading ${input.files.length} file(s)...`;
+      uploadProgress = 10;
+      isUploadPaused = false;
+      const icon = document.getElementById('pause-icon');
+      if (icon) icon.textContent = 'pause';
+      const spinner = document.getElementById('upload-spinner');
+      if (spinner) {
+        spinner.className = 'material-symbols-outlined text-primary text-[20px] animate-spin';
+        spinner.textContent = 'progress_activity';
+      }
+      initUploadTimer();
+      showToast(`Selected "${file.name}" (${(file.size / 1024 / 1024).toFixed(1)} MB). Upload in progress...`, 'File Attached');
+    }
+  }
+
+  function triggerEscalation(btn, ticketId) {
+    const card = btn.closest('.ticket-card');
+    const badge = btn.nextElementSibling;
+    btn.style.display = 'none';
+    if (badge) badge.classList.remove('hidden');
+    
+    // update status tag
+    const statusTag = card.querySelector('.status-tag');
+    if (statusTag) {
+      statusTag.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-error"></span> Escalated (2nd Notice)`;
+    }
+    
+    showToast(`Second complaint priority flag sent for ${ticketId} to Campus Operations & Dean's Office!`, 'Escalation Notice Dispatched');
+  }
+
+  function handleTicketSubmission(event) {
+    event.preventDefault();
+    const titleInput = document.getElementById('input-title');
+    const roomSelect = document.getElementById('input-room');
+    const descInput = document.getElementById('input-desc');
+    const selectedCat = document.querySelector('input[name="category"]:checked');
+
+    const title = titleInput.value.trim();
+    const room = roomSelect.value;
+    const category = selectedCat ? selectedCat.value : 'General';
+    const desc = descInput.value.trim();
+
+    if (!title || !room || !desc) {
+      showToast('Please fill in all required fields.', 'Validation Error', true);
+      return;
+    }
+
+    // Generate random Ticket ID
+    const newId = `#CR-${Math.floor(8530 + Math.random() * 200)}`;
+
+    // Create new Ticket Card in DOM
+    const container = document.getElementById('tickets-container');
+    const newCard = document.createElement('div');
+    newCard.className = 'ticket-card bg-surface-container-low p-space-md rounded-xl flex flex-col gap-space-sm border border-primary/60 transition-all shrink-0';
+    newCard.setAttribute('data-status', 'in progress');
+    newCard.setAttribute('data-category', category.toLowerCase());
+    newCard.setAttribute('data-date', new Date().toISOString().split('T')[0]);
+    newCard.setAttribute('data-urgency', '2');
+
+    newCard.innerHTML = `
+      <div class="flex items-center justify-between">
+        <span class="text-label-sm text-primary font-mono font-semibold">${newId}</span>
+        <span class="px-space-sm py-0.5 rounded-full text-label-sm bg-primary/10 text-primary flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span> In Progress</span>
+      </div>
+      <h3 class="ticket-title text-body-lg text-on-surface font-semibold">${title}</h3>
+      <div class="flex justify-between items-center text-body-sm text-on-surface-variant">
+        <span>Submitted: Just now</span>
+        <span class="text-primary font-medium">${room}</span>
+      </div>
+      <div class="bg-surface-container p-space-sm rounded-lg text-body-sm text-on-surface-variant italic">"${desc}"</div>
+    `;
+
+    // Insert at top of container
+    container.insertBefore(newCard, container.firstChild);
+    container.scrollTop = 0;
+
+    // Update active reports counter from 03 to 04
+    const activeStat = document.getElementById('stat-active');
+    if (activeStat) {
+      const current = parseInt(activeStat.textContent) || 3;
+      activeStat.textContent = String(current + 1).padStart(2, '0');
+    }
+
+    // Reset Form
+    document.getElementById('complaint-form').reset();
+    updateCategoryHighlight();
+
+    // Show Confirmation
+    showToast('Ticket Submitted Successfully! Dispatched to IT Operations.', 'Ticket Created');
+
+    // Update dynamic counts & filters
+    updateHistoryCounts();
+    filterTicketCards();
+  }
+
+  function downloadComplaintsCSV() {
+    const cards = document.querySelectorAll('#tickets-container .ticket-card');
+    if (!cards || cards.length === 0) {
+      showToast('No complaints available to export.', 'Export Empty', true);
+      return;
+    }
+
+    const escapeCSV = (value) => {
+      const str = String(value || '').replace(/\s+/g, ' ').trim();
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+
+    const headers = ['Ticket ID', 'Issue Title', 'Status', 'Submitted Date', 'Assigned To', 'Management Notes'];
+    const rows = [headers.map(escapeCSV).join(',')];
+
+    cards.forEach(card => {
+      const headerRow = card.children[0];
+      const ticketId = headerRow?.querySelector('span:first-child')?.textContent || '';
+      const status = headerRow?.querySelector('span:nth-child(2)')?.textContent || '';
+      const issueTitle = card.querySelector('.ticket-title')?.textContent || '';
+
+      const metaRow = card.children[2];
+      let submittedDate = metaRow?.querySelector('span:first-child')?.textContent || '';
+      submittedDate = submittedDate.replace(/^Submitted:\s*/i, '').trim();
+      const assignedTo = metaRow?.querySelector('span:nth-child(2)')?.textContent || '';
+
+      const notesEl = card.children[3];
+      let notes = notesEl?.textContent || '';
+      notes = notes.trim().replace(/^"(.*)"$/, '$1');
+
+      rows.push([
+        escapeCSV(ticketId),
+        escapeCSV(issueTitle),
+        escapeCSV(status),
+        escapeCSV(submittedDate),
+        escapeCSV(assignedTo),
+        escapeCSV(notes)
+      ].join(','));
+    });
+
+    const csvContent = rows.join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'campusresolve_teacher_complaints.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    showToast(`Exported ${cards.length} complaints to campusresolve_teacher_complaints.csv`, 'CSV Downloaded');
+  }
+
+  function setStatusChipFilter(button, status) {
+    activeFilterChip = status;
+    document.querySelectorAll('.chip-filter').forEach(btn => {
+      btn.className = 'chip-filter px-space-sm py-1 rounded-full text-label-sm bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant font-medium flex items-center gap-1 cursor-pointer transition-colors border border-outline-variant/20';
+    });
+
+    button.className = 'chip-filter px-space-sm py-1 rounded-full text-label-sm bg-primary text-on-primary font-semibold flex items-center gap-1 cursor-pointer transition-all shadow-sm';
+
+    // Sync dropdown
+    const select = document.getElementById('filter-status-select');
+    if (select) {
+      select.value = status;
+    }
+
+    filterTicketCards();
+  }
+
+  function onSelectFilterChange() {
+    const select = document.getElementById('filter-status-select');
+    activeFilterChip = select.value;
+    document.querySelectorAll('.chip-filter').forEach(btn => {
+      if (btn.getAttribute('data-status-filter') === activeFilterChip) {
+        btn.className = 'chip-filter px-space-sm py-1 rounded-full text-label-sm bg-primary text-on-primary font-semibold flex items-center gap-1 cursor-pointer transition-all shadow-sm';
+      } else {
+        btn.className = 'chip-filter px-space-sm py-1 rounded-full text-label-sm bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant font-medium flex items-center gap-1 cursor-pointer transition-colors border border-outline-variant/20';
+      }
+    });
+    filterTicketCards();
+  }
+
+  function clearSearch() {
+    const input = document.getElementById('history-search-input');
+    if (input) {
+      input.value = '';
+      filterTicketCards();
+    }
+  }
+
+  function updateHistoryCounts() {
+    const cards = document.querySelectorAll('#tickets-container .ticket-card');
+    const total = cards.length;
+    let overdue = 0;
+    let inProgress = 0;
+    let completed = 0;
+
+    cards.forEach(card => {
+      const st = card.getAttribute('data-status') || '';
+      if (st.includes('overdue')) overdue++;
+      else if (st.includes('in progress')) inProgress++;
+      else if (st.includes('completed')) completed++;
+    });
+
+    const cAll = document.getElementById('chip-count-all');
+    const cOverdue = document.getElementById('chip-count-overdue');
+    const cProg = document.getElementById('chip-count-progress');
+    const cComp = document.getElementById('chip-count-completed');
+    const tag = document.getElementById('history-total-tag');
+
+    if (cAll) cAll.textContent = `(${total})`;
+    if (cOverdue) cOverdue.textContent = `(${overdue})`;
+    if (cProg) cProg.textContent = `(${inProgress})`;
+    if (cComp) cComp.textContent = `(${completed})`;
+    if (tag) tag.textContent = `${total} tickets`;
+  }
+
+  function filterTicketCards() {
+    const searchVal = (document.getElementById('history-search-input')?.value || '').toLowerCase().trim();
+    const statusSelectVal = (document.getElementById('filter-status-select')?.value || 'all').toLowerCase();
+    const catSelectVal = (document.getElementById('filter-category-select')?.value || 'all').toLowerCase();
+    
+    const statusFilter = (activeFilterChip !== 'all') ? activeFilterChip : statusSelectVal;
+    const cards = document.querySelectorAll('#tickets-container .ticket-card');
+    let visibleCount = 0;
+
+    cards.forEach(card => {
+      const cardStatus = (card.getAttribute('data-status') || '').toLowerCase();
+      const cardCategory = (card.getAttribute('data-category') || '').toLowerCase();
+      const cardText = card.textContent.toLowerCase();
+
+      const matchSearch = !searchVal || cardText.includes(searchVal);
+      const matchStatus = (statusFilter === 'all') || cardStatus.includes(statusFilter);
+      const matchCat = (catSelectVal === 'all') || cardCategory.includes(catSelectVal);
+
+      if (matchSearch && matchStatus && matchCat) {
+        card.style.display = 'flex';
+        visibleCount++;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+
+    const noResults = document.getElementById('no-results-msg');
+    if (noResults) {
+      noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+    }
+
+    const countLabel = document.getElementById('loaded-records-count');
+    if (countLabel) {
+      countLabel.textContent = `Showing ${visibleCount} record${visibleCount === 1 ? '' : 's'}`;
+    }
+  }
+
+  function sortTicketCards() {
+    const order = document.getElementById('sort-order-select')?.value || 'newest';
+    const container = document.getElementById('tickets-container');
+    if (!container) return;
+    const cards = Array.from(container.querySelectorAll('.ticket-card'));
+
+    cards.sort((a, b) => {
+      if (order === 'newest') {
+        return (b.getAttribute('data-date') || '').localeCompare(a.getAttribute('data-date') || '');
+      } else if (order === 'oldest') {
+        return (a.getAttribute('data-date') || '').localeCompare(b.getAttribute('data-date') || '');
+      } else if (order === 'urgency') {
+        const uA = parseInt(a.getAttribute('data-urgency') || '0');
+        const uB = parseInt(b.getAttribute('data-urgency') || '0');
+        return uB - uA;
+      }
+      return 0;
+    });
+
+    cards.forEach(card => container.appendChild(card));
+  }
+
+  /* ---------------- Notification Drawer Logic ---------------- */
+  function openNotificationDrawer() {
+    const drawer = document.getElementById('notification-drawer');
+    const backdrop = document.getElementById('notification-backdrop');
+    if (backdrop) {
+      backdrop.classList.remove('hidden');
+      setTimeout(() => {
+        backdrop.classList.remove('opacity-0');
+        backdrop.classList.add('opacity-100');
+      }, 10);
+    }
+    if (drawer) {
+      drawer.classList.remove('translate-x-full');
+    }
+    document.body.classList.add('overflow-hidden');
+  }
+
+  function closeNotificationDrawer() {
+    const drawer = document.getElementById('notification-drawer');
+    const backdrop = document.getElementById('notification-backdrop');
+    if (drawer) {
+      drawer.classList.add('translate-x-full');
+    }
+    if (backdrop) {
+      backdrop.classList.remove('opacity-100');
+      backdrop.classList.add('opacity-0');
+      setTimeout(() => {
+        backdrop.classList.add('hidden');
+      }, 300);
+    }
+    document.body.classList.remove('overflow-hidden');
+  }
+
+  function markAllNotificationsAsRead() {
+    const unreadItems = document.querySelectorAll('#notification-list-container .notification-item.unread');
+    unreadItems.forEach(item => {
+      item.classList.remove('unread');
+      item.classList.add('opacity-75');
+      const indicator = item.querySelector('.unread-indicator');
+      if (indicator) indicator.remove();
+    });
+
+    updateNotificationBadgeCount();
+    showToast('All notifications marked as read.', 'Inbox Updated');
+  }
+
+  function markSingleNotificationAsRead(item) {
+    if (item.classList.contains('unread')) {
+      item.classList.remove('unread');
+      item.classList.add('opacity-75');
+      const indicator = item.querySelector('.unread-indicator');
+      if (indicator) indicator.remove();
+      updateNotificationBadgeCount();
+    }
+  }
+
+  function updateNotificationBadgeCount() {
+    const count = document.querySelectorAll('#notification-list-container .notification-item.unread').length;
+    const headerBadge = document.getElementById('header-unread-badge');
+    const drawerBadge = document.getElementById('drawer-unread-count-badge');
+
+    if (headerBadge) {
+      if (count > 0) {
+        headerBadge.textContent = count;
+        headerBadge.style.display = 'flex';
+      } else {
+        headerBadge.style.display = 'none';
+      }
+    }
+
+    if (drawerBadge) {
+      drawerBadge.textContent = count > 0 ? `${count} New` : '0 New';
+      if (count === 0) {
+        drawerBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container-high text-on-surface-variant';
+      } else {
+        drawerBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary text-on-primary-container';
+      }
+    }
+  }
+
+  function clearAllNotifications() {
+    const container = document.getElementById('notification-list-container');
+    const noMsg = document.getElementById('no-drawer-notifs');
+    if (container) {
+      const items = container.querySelectorAll('.notification-item');
+      items.forEach(el => el.remove());
+      if (noMsg) {
+        noMsg.classList.remove('hidden');
+        noMsg.innerHTML = '<span class="material-symbols-outlined text-[28px] text-outline mb-1 block">notifications_off</span>All notifications cleared.';
+      }
+    }
+    updateNotificationBadgeCount();
+    showToast('All notifications cleared from tray.', 'Notifications');
+  }
+
+  function filterDrawerNotifications(category, chipBtn) {
+    document.querySelectorAll('#notif-filter-chips .notif-tab-chip').forEach(btn => {
+      btn.className = 'px-2.5 py-1 rounded-md text-label-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all cursor-pointer notif-tab-chip';
+    });
+    chipBtn.className = 'px-2.5 py-1 rounded-md text-label-sm font-semibold bg-primary text-on-primary transition-all cursor-pointer shadow-sm notif-tab-chip';
+
+    const items = document.querySelectorAll('#notification-list-container .notification-item');
+    let visible = 0;
+    items.forEach(item => {
+      const itemCat = item.getAttribute('data-category');
+      if (category === 'all' || itemCat === category) {
+        item.style.display = 'flex';
+        visible++;
+      } else {
+        item.style.display = 'none';
+      }
+    });
+
+    const noMsg = document.getElementById('no-drawer-notifs');
+    if (noMsg) {
+      if (visible === 0) {
+        noMsg.classList.remove('hidden');
+      } else {
+        noMsg.classList.add('hidden');
+      }
+    }
+  }
+
+  function initInteractivity() {
+    updateCategoryHighlight();
+    updateHistoryCounts();
+    initUploadTimer();
+    updateNotificationBadgeCount();
+
+    // Escape key listener to close drawer
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeNotificationDrawer();
+      }
+    });
+
+    // Attach drag and drop
+    const dropZone = document.getElementById('drop-zone');
+    if (dropZone) {
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          dropZone.classList.add('border-primary', 'bg-surface-container-high');
+        }, false);
+      });
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('border-primary', 'bg-surface-container-high');
+        }, false);
+      });
+      dropZone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if (files && files.length > 0) {
+          handleFileSelected({ files });
+        }
+      });
+    }
+
+    // Attach category chip click listener on labels
+    document.querySelectorAll('#category-radio-group .category-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const radio = chip.querySelector('input[type="radio"]');
+        if (radio) {
+          radio.checked = true;
+          updateCategoryHighlight();
+        }
+      });
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initInteractivity);
+  } else {
+    initInteractivity();
+  }
+</script>
+<script src="../shared/campus-api.js"></script></body></html>
