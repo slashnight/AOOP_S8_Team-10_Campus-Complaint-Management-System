@@ -4,8 +4,9 @@
   "version": "1.0.0",
   "scripts": {
     "install:all": "npm --prefix frontend-react install",
-    "dev": "npm --prefix frontend-react run dev",
-    "start": "npm --prefix frontend-react run start",
+    "dev": "node scripts/start-all.mjs",
+    "start": "node scripts/start-all.mjs",
+    "frontend": "npm --prefix frontend-react run dev",
     "build": "npm --prefix frontend-react run build",
     "backend": "cd backend && mvnw.cmd spring-boot:run"
   }

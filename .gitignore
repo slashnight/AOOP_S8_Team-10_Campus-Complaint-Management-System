@@ -27,12 +27,16 @@ replay_pid*
 # Keep Maven Wrapper JAR tracked so `./mvnw` works out of the box
 !backend/.mvn/wrapper/maven-wrapper.jar
 
-# Local Database & Runtime Uploads
+# Local Encrypted Database, Vault Snapshots & Runtime Uploads (NEVER push to GitHub)
 backend/data/
+data/
 backend/uploads/
+uploads/
 *.mv.db
 *.trace.db
 *.lock.db
+*.enc
+*.dat
 *.sqlite
 *.db
 

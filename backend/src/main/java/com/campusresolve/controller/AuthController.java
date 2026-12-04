@@ -7,6 +7,7 @@ import com.campusresolve.entity.UserAccount;
 import com.campusresolve.repository.AdminPhysicalTokenRepository;
 import com.campusresolve.repository.UserAccountRepository;
 import com.campusresolve.security.CredentialCryptoService;
+import com.campusresolve.security.EncryptedDataVaultService;
 import com.campusresolve.security.JwtService;
 import com.campusresolve.service.TotpMfaService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -35,6 +36,7 @@ public class AuthController {
     private final TotpMfaService totpService;
     private final JwtService jwtService;
     private final CredentialCryptoService cryptoService;
+    private final EncryptedDataVaultService vaultService;
     private final ObjectMapper objectMapper;
     private final String reservedStaffEmailSha256;
 
@@ -44,6 +46,7 @@ public class AuthController {
                           TotpMfaService totpService,
                           JwtService jwtService,
                           CredentialCryptoService cryptoService,
+                          EncryptedDataVaultService vaultService,
                           ObjectMapper objectMapper,
                           @Value("${app.complaint.staff.email-sha256:}") String reservedStaffEmailSha256) {
         this.userRepo = userRepo;
@@ -52,6 +55,7 @@ public class AuthController {
         this.totpService = totpService;
         this.jwtService = jwtService;
         this.cryptoService = cryptoService;
+        this.vaultService = vaultService;
         this.objectMapper = objectMapper;
         this.reservedStaffEmailSha256 = reservedStaffEmailSha256;
     }
@@ -147,6 +151,7 @@ public class AuthController {
         user.setActive(true);
 
         UserAccount saved = userRepo.saveAndFlush(user);
+        vaultService.syncToEncryptedFile();
 
         String otpauthUri = totpService.buildOtpAuthUri(saved.getCollegeEmail(), targetRole.name(), secret);
         String qrCodeDataUrl = totpService.generateQrCodeDataUrl(otpauthUri);
@@ -275,6 +280,7 @@ public class AuthController {
         if (!user.isMfaEnabled()) {
             user.setMfaEnabled(true);
             user = userRepo.saveAndFlush(user);
+            vaultService.syncToEncryptedFile();
         }
 
         String accessToken = jwtService.generateAccessToken(
@@ -391,6 +397,7 @@ public class AuthController {
 
         String accessToken = jwtService.generateAccessToken(
                 adminUser.getId(), adminUser.getCollegeEmail(), Role.ADMIN.name(), physicalToken.getTokenSerial());
+        vaultService.syncToEncryptedFile();
 
         return ResponseEntity.ok(new AuthSuccessResponse(
                 accessToken,

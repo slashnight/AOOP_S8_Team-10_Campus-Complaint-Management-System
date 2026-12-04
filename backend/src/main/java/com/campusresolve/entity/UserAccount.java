@@ -1,5 +1,6 @@
 package com.campusresolve.entity;
 
+import com.campusresolve.security.AesGcmAttributeConverter;
 import jakarta.persistence.*;
 import java.time.Instant;
 
@@ -38,6 +39,8 @@ public class UserAccount {
     @Column(nullable = false)
     private Role role;
 
+    @Convert(converter = AesGcmAttributeConverter.class)
+    @Column(length = 512)
     private String mfaSecret;
 
     @Column(nullable = false)

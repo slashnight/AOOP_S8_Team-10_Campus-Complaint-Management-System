@@ -2,6 +2,8 @@ package com.campusresolve;
 
 import com.campusresolve.entity.Role;
 import com.campusresolve.entity.UserAccount;
+import com.campusresolve.repository.AdminPhysicalTokenRepository;
+import com.campusresolve.repository.ComplaintTicketRepository;
 import com.campusresolve.repository.UserAccountRepository;
 import com.campusresolve.security.CredentialCryptoService;
 import com.campusresolve.service.TotpMfaService;
@@ -26,7 +28,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1")
+@TestPropertySource(properties = {
+        "spring.datasource.url=jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1",
+        "spring.datasource.password=",
+        "app.vault.enabled=false",
+        "app.vault.migrate-legacy=false"
+})
 class CampusResolveIntegrationTest {
 
     @Autowired
@@ -43,6 +50,12 @@ class CampusResolveIntegrationTest {
 
     @Autowired
     private UserAccountRepository userRepo;
+
+    @Autowired
+    private ComplaintTicketRepository ticketRepo;
+
+    @Autowired
+    private AdminPhysicalTokenRepository tokenRepo;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -434,5 +447,27 @@ class CampusResolveIntegrationTest {
                 .andReturn();
 
         assertThat(analytics.getResponse().getContentAsString()).contains("byZone");
+    }
+
+    @Test
+    void encryptedVaultFileStoresCiphertextOnlyWithZeroPlaintextLeak(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
+        java.nio.file.Path vaultFile = tempDir.resolve("campusresolve-vault.enc");
+        com.campusresolve.security.EncryptedDataVaultService tempVault =
+                new com.campusresolve.security.EncryptedDataVaultService(
+                        userRepo, ticketRepo, tokenRepo, cryptoService, objectMapper, true, vaultFile.toString());
+
+        tempVault.syncToEncryptedFile();
+        assertThat(java.nio.file.Files.exists(vaultFile)).isTrue();
+
+        String rawDiskContent = java.nio.file.Files.readString(vaultFile);
+        assertThat(rawDiskContent).startsWith("ENCv1:");
+        assertThat(rawDiskContent)
+                .doesNotContain("Sovereign Campus Admin")
+                .doesNotContain("CR-HW-TOKEN-2026-001")
+                .doesNotContain("admin@campusresolve.edu");
+
+        String decryptedJson = cryptoService.decryptAtRest(rawDiskContent);
+        assertThat(decryptedJson).contains("CR-HW-TOKEN-2026-001");
     }
 }

@@ -1,5 +1,6 @@
 package com.campusresolve.entity;
 
+import com.campusresolve.security.AesGcmAttributeConverter;
 import jakarta.persistence.*;
 import java.time.Instant;
 
@@ -22,7 +23,8 @@ public class ComplaintTicket {
 
     private String campusZone = "NORTH";
 
-    @Column(nullable = false, length = 2000)
+    @Convert(converter = AesGcmAttributeConverter.class)
+    @Column(nullable = false, length = 4000)
     private String description;
 
     @Column(nullable = false)
@@ -38,21 +40,26 @@ public class ComplaintTicket {
     private String reporterName;
     private String reporterEmail;
     private String reporterRole;
+    @Convert(converter = AesGcmAttributeConverter.class)
+    @Column(length = 1024)
     private String reporterContact;
 
-    private String assignedStaffId = "TEC-409";
-    private String assignedStaffName = "Alex Rivera";
+    private String assignedStaffId = "STAFF-ENCRYPTED";
+    private String assignedStaffName = "Complaint Management Staff";
 
-    @Column(length = 2000)
+    @Convert(converter = AesGcmAttributeConverter.class)
+    @Column(length = 4000)
     private String resolutionNotes;
 
     @Column(length = 2000)
     private String aiSuggestedSteps;
 
-    @Column(length = 4000)
+    @Convert(converter = AesGcmAttributeConverter.class)
+    @Column(length = 8000)
     private String attachmentsJson;
 
-    @Column(length = 4000)
+    @Convert(converter = AesGcmAttributeConverter.class)
+    @Column(length = 8000)
     private String resolutionProofJson;
 
     private String slaRemaining;

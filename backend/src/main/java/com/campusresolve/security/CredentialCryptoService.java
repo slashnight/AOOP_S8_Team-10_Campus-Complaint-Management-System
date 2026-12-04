@@ -42,6 +42,7 @@ public class CredentialCryptoService {
             @Value("${app.crypto.master-secret:CampusResolveVaultMasterKey2026#AES256GCM!Sovereign}") String masterSecret) {
         this.aesKey = deriveAes256Key(masterSecret);
         this.rsaKeyPair = generateRsa2048KeyPair();
+        AesGcmAttributeConverter.registerInstance(this);
     }
 
     private SecretKey deriveAes256Key(String secret) {

@@ -4,6 +4,7 @@ import com.campusresolve.entity.ComplaintTicket;
 import com.campusresolve.entity.UserAccount;
 import com.campusresolve.repository.ComplaintTicketRepository;
 import com.campusresolve.repository.UserAccountRepository;
+import com.campusresolve.security.EncryptedDataVaultService;
 import com.campusresolve.security.JwtAuthenticationFilter.AuthenticatedUser;
 import com.campusresolve.service.ComplaintClassifierService;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -28,15 +29,18 @@ public class ComplaintController {
     private final ComplaintTicketRepository ticketRepo;
     private final UserAccountRepository userRepo;
     private final ComplaintClassifierService classifierService;
+    private final EncryptedDataVaultService vaultService;
     private final ObjectMapper objectMapper;
 
     public ComplaintController(ComplaintTicketRepository ticketRepo,
                                UserAccountRepository userRepo,
                                ComplaintClassifierService classifierService,
+                               EncryptedDataVaultService vaultService,
                                ObjectMapper objectMapper) {
         this.ticketRepo = ticketRepo;
         this.userRepo = userRepo;
         this.classifierService = classifierService;
+        this.vaultService = vaultService;
         this.objectMapper = objectMapper;
     }
 
@@ -140,7 +144,8 @@ public class ComplaintController {
             ticket.setReporterRole(auth.role());
         }
 
-        ComplaintTicket saved = ticketRepo.save(ticket);
+        ComplaintTicket saved = ticketRepo.saveAndFlush(ticket);
+        vaultService.syncToEncryptedFile();
         return ResponseEntity.ok(saved);
     }
 
@@ -176,7 +181,9 @@ public class ComplaintController {
                     if (req.assignedStaffName() != null && !req.assignedStaffName().isBlank()) {
                         ticket.setAssignedStaffName(req.assignedStaffName().trim());
                     }
-                    return ResponseEntity.ok((Object) ticketRepo.saveAndFlush(ticket));
+                    ComplaintTicket updated = ticketRepo.saveAndFlush(ticket);
+                    vaultService.syncToEncryptedFile();
+                    return ResponseEntity.ok((Object) updated);
                 })
                 .orElse(ResponseEntity.notFound().build());
     }

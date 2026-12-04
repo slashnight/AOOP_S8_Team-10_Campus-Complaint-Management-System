@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { apiRequest } from '../api';
 
 const portals = [
   {
@@ -45,6 +46,23 @@ const portals = [
 ];
 
 export default function PortalHome() {
+  const [backendOnline, setBackendOnline] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const checkHealth = async () => {
+      try {
+        await apiRequest('/health', { method: 'GET' });
+        if (active) setBackendOnline(true);
+      } catch {
+        if (active) setBackendOnline(false);
+      }
+    };
+    checkHealth();
+    const timer = setInterval(checkHealth, 5000);
+    return () => { active = false; clearInterval(timer); };
+  }, []);
+
   return (
     <div className="min-h-screen bg-surface flex flex-col">
       <header className="h-16 border-b border-outline-variant/30 bg-surface-container/70 backdrop-blur-xl px-6 flex items-center justify-between">
@@ -56,8 +74,10 @@ export default function PortalHome() {
           </div>
         </div>
         <div className="flex items-center gap-2 bg-surface-container-high px-3 py-1.5 rounded-xl text-xs">
-          <span className="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
-          <span className="text-on-surface-variant uppercase tracking-wider">Java Backend Operational</span>
+          <span className={`w-2 h-2 rounded-full ${backendOnline ? 'bg-tertiary animate-pulse' : 'bg-amber-400 animate-ping'}`}></span>
+          <span className="text-on-surface-variant uppercase tracking-wider">
+            {backendOnline ? 'Java Backend Online • AES Vault Encrypted' : 'Connecting to Java Backend (Port 8080)...'}
+          </span>
         </div>
       </header>
 

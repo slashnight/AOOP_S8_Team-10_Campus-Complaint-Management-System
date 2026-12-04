@@ -3,6 +3,7 @@ package com.campusresolve.controller;
 import com.campusresolve.dto.AuthDtos.UserSummary;
 import com.campusresolve.entity.UserAccount;
 import com.campusresolve.repository.UserAccountRepository;
+import com.campusresolve.security.EncryptedDataVaultService;
 import com.campusresolve.security.JwtAuthenticationFilter.AuthenticatedUser;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,9 +16,11 @@ import java.util.Map;
 public class ProfileController {
 
     private final UserAccountRepository userRepo;
+    private final EncryptedDataVaultService vaultService;
 
-    public ProfileController(UserAccountRepository userRepo) {
+    public ProfileController(UserAccountRepository userRepo, EncryptedDataVaultService vaultService) {
         this.userRepo = userRepo;
+        this.vaultService = vaultService;
     }
 
     public record UpdateProfileRequest(String name, String branch, String department, String phoneNumber) {}
@@ -38,7 +41,8 @@ public class ProfileController {
                     if (req.branch() != null && !req.branch().isBlank()) u.setBranch(req.branch().trim());
                     if (req.department() != null && !req.department().isBlank()) u.setDepartment(req.department().trim());
                     if (req.phoneNumber() != null && !req.phoneNumber().isBlank()) u.setPhoneNumber(req.phoneNumber().trim());
-                    UserAccount saved = userRepo.save(u);
+                    UserAccount saved = userRepo.saveAndFlush(u);
+                    vaultService.syncToEncryptedFile();
                     return ResponseEntity.ok((Object) Map.of(
                             "user", toSummary(saved),
                             "message", "Profile updated successfully."

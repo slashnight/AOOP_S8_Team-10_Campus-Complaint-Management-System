@@ -34,12 +34,13 @@ COMPLAINT_STAFF_PASSWORD_HASH=$2a$12$replace_with_bcrypt_12_salted_password_hash
 COMPLAINT_STAFF_EMAIL_SHA256=replace_with_salted_sha256_email_digest
 
 # ----------------------------------------------------------------------------
-# 4. Database Configuration
-# Default uses embedded file-based H2; switch profile to `mysql` or `postgres` for RDBMS
+# 4. Encrypted Local Database & Vault File (Git-Ignored in backend/data/)
+# H2 CIPHER=AES format for DB_PASSWORD is "<FileCipherKeyNoSpaces> <DbUserPassword>"
 # ----------------------------------------------------------------------------
-DB_URL=jdbc:h2:file:./data/campusresolve;AUTO_SERVER=TRUE
+DB_URL=jdbc:h2:file:./data/campusresolve_vault;CIPHER=AES;FILE_LOCK=FS
 DB_USERNAME=sa
-DB_PASSWORD=
+DB_PASSWORD=replace_file_aes_key replace_db_user_password
+VAULT_ENABLED=true
 
 # Optional MySQL / PostgreSQL overrides (when using mysql or postgres profile):
 # MYSQL_URL=jdbc:mysql://localhost:3306/campusresolve?createDatabaseIfNotExist=true
