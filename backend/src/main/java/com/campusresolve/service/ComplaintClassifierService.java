@@ -1,7 +1,12 @@
 package com.campusresolve.service;
 
+import com.campusresolve.domain.model.ComplaintCategory;
+import com.campusresolve.exception.ExternalNlpServiceException;
+import com.campusresolve.service.contracts.ComplaintClassifier;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -21,7 +26,9 @@ import java.util.Map;
  * and seamlessly falls back to the built-in deterministic Java triage engine when offline or unset.
  */
 @Service
-public class ComplaintClassifierService {
+public class ComplaintClassifierService implements ComplaintClassifier {
+
+    private static final Logger log = LoggerFactory.getLogger(ComplaintClassifierService.class);
 
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
@@ -49,13 +56,7 @@ public class ComplaintClassifierService {
         this.aiModel = (aiModel != null && !aiModel.isBlank()) ? aiModel.trim() : "gemini-2.5-flash";
     }
 
-    public record ClassificationResult(
-            String category,
-            String priority,
-            String slaRemaining,
-            List<String> suggestedSteps
-    ) {}
-
+    @Override
     public ClassificationResult classify(String title, String description, String location) {
         ClassificationResult aiResult = tryExternalAiClassify(title, description, location);
         if (aiResult != null) {
@@ -86,8 +87,10 @@ public class ComplaintClassifierService {
             if (!resolvedOpenAiKey.isEmpty()) {
                 return callOpenAiApi(resolvedOpenAiKey, prompt);
             }
-        } catch (Exception ignored) {
-            // Gracefully fall back to deterministic Java classifier
+        } catch (ExternalNlpServiceException ex) {
+            log.warn("External NLP classification unavailable ({}); gracefully falling back to local Java triage.", ex.getMessage());
+        } catch (Exception ex) {
+            log.warn("External NLP request failed ({}); gracefully falling back to local Java triage.", ex.getMessage());
         }
         return null;
     }
@@ -111,7 +114,7 @@ public class ComplaintClassifierService {
 
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            return null;
+            throw new ExternalNlpServiceException("Gemini API returned HTTP " + response.statusCode());
         }
 
         JsonNode root = objectMapper.readTree(response.body());
@@ -141,7 +144,7 @@ public class ComplaintClassifierService {
 
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            return null;
+            throw new ExternalNlpServiceException("OpenAI API returned HTTP " + response.statusCode());
         }
 
         JsonNode root = objectMapper.readTree(response.body());
@@ -156,7 +159,7 @@ public class ComplaintClassifierService {
             cleaned = cleaned.replaceAll("^```(?:json)?\\s*", "").replaceAll("\\s*```$", "");
         }
         JsonNode node = objectMapper.readTree(cleaned);
-        String category = node.path("category").asText("").trim();
+        String category = ComplaintCategory.fromLabel(node.path("category").asText("")).getDisplayName();
         String priority = node.path("priority").asText("").trim().toUpperCase(Locale.ROOT);
         if (category.isEmpty() || !List.of("EMERGENCY", "HIGH", "MEDIUM", "LOW").contains(priority)) {
             return null;

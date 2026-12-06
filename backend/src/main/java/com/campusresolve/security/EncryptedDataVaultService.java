@@ -131,7 +131,11 @@ public class EncryptedDataVaultService {
                 for (ComplaintTicket ticket : snapshot.tickets()) {
                     ticket.setId(null);
                     if (ticket.getReporterEmail() != null) {
-                        userRepo.findByCollegeEmailIgnoreCase(ticket.getReporterEmail())
+                        com.campusresolve.entity.Role inferredRole =
+                                (ticket.getReporterRole() != null && ticket.getReporterRole().toUpperCase().contains("TEACHER"))
+                                        ? com.campusresolve.entity.Role.TEACHER
+                                        : com.campusresolve.entity.Role.STUDENT;
+                        userRepo.findByCollegeEmailIgnoreCaseAndRole(ticket.getReporterEmail(), inferredRole)
                                 .ifPresent(owner -> ticket.setReporterId(owner.getId()));
                     }
                     ticketRepo.save(ticket);

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { apiRequest, setAuthSession } from '../api';
+import { apiRequest, encryptSensitivePayload, setAuthSession } from '../api';
 
 export default function AdminTokenLogin() {
   const [tokenSerial, setTokenSerial] = useState('');
@@ -28,35 +28,16 @@ export default function AdminTokenLogin() {
     }
   };
 
-  const downloadSampleTokenPass = () => {
-    const payload = JSON.stringify(
-      {
-        tokenSerial: 'CR-HW-TOKEN-2026-001',
-        tokenPasskey: 'SOVEREIGN-KEY-9942-X9A7',
-        hardwareLabel: 'YubiKey-5C NFC Hardware Pass #001',
-      },
-      null,
-      2
-    );
-    const blob = new Blob([payload], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'admin-physical-pass.token';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
+      const payload = await encryptSensitivePayload({ tokenSerial, tokenPasskey });
+      setTokenPasskey('');
       const res = await apiRequest('/auth/admin/token-login', {
         method: 'POST',
-        body: JSON.stringify({ tokenSerial, tokenPasskey }),
+        body: JSON.stringify(payload),
       });
       setAuthSession({ accessToken: res.accessToken, user: res.user });
       window.location.href = '/Admin/Admin-Dashboard.html';
@@ -147,18 +128,9 @@ export default function AdminTokenLogin() {
             </button>
           </form>
 
-          <div className="mt-5 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface-variant flex items-center justify-between gap-2">
-            <div>
-              <div className="font-semibold text-on-surface">Authorized Token #001</div>
-              <div>Serial: <code className="text-primary">CR-HW-TOKEN-2026-001</code></div>
-            </div>
-            <button
-              type="button"
-              onClick={downloadSampleTokenPass}
-              className="px-3 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-bright text-primary font-semibold shrink-0"
-            >
-              Download .token File
-            </button>
+          <div className="mt-5 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 text-[11px] text-on-surface-variant flex items-center gap-2">
+            <span className="material-symbols-outlined text-emerald-400 text-[16px]">verified_user</span>
+            <span>Protected with RSA-2048 OAEP transport encryption &amp; salted BCrypt-12 hardware token verification.</span>
           </div>
         </div>
       </main>

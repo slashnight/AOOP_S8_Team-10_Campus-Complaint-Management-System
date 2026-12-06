@@ -28,6 +28,20 @@ For detailed system diagrams, sequence flows, database schema, and API specifica
 
 ---
 
+## AOOP Course Architecture Alignment (M1–M6 / CO1–CO6)
+
+- **M1 (CO1) — Encapsulation & Illegal State Elimination**: `BaseUser`, `ComplaintCategory`, and `@Embeddable ResolutionRecord` enforce invariants at construction; `ResolvedState` prevents closed complaints from being edited or rolled back (`409 ILLEGAL_TICKET_STATE`).
+- **M2 (CO2) — Abstract Classes, LSP & ISP**: Polymorphic `AbstractCampusUser` hierarchy (`StudentUser`, `TeacherUser`, `TechnicianUser`, `AdminUser`) + segregated role interfaces (`ComplaintSubmissionService`, `TechnicianDispatchService`, `AdminGovernanceService`, `ProfileManagementService`).
+- **M3 (CO3) — SOLID, DI & GoF Patterns**:
+  - **State Pattern**: `RegisteredState`, `AssignedState`, `InProgressState`, `ResolvedState` replacing procedural `if-else` status checks.
+  - **Strategy Pattern**: Runtime-swappable `WorkloadBasedStrategy` & `CategoryMatchStrategy` (`POST /api/complaints/{code}/assign?strategy=workload|category`).
+  - **Observer Pattern**: `StudentNotificationObserver`, `VaultSyncObserver`, and `AuditLogObserver` decoupled from ticket state transitions.
+- **M4 (CO4) — Graceful Failure Handling**: `GlobalExceptionHandler` (`@RestControllerAdvice`) returns structured `ApiErrorResponse` payloads and `ComplaintClassifierService` degrades gracefully on `ExternalNlpServiceException`.
+- **M5 (CO5) — ORM Mapping & Atomic Transactions**: JPA `@ManyToOne` foreign key (`complaint_tickets.technician_id` → `user_accounts.id`), `@Transactional` atomic workflows, H2 `CIPHER=AES;FILE_LOCK=FS` + `AES-256-GCM` local vault (`backend/data/`, git-ignored), plus MySQL/PostgreSQL profiles.
+- **M6 (CO6) — Security by Design & Layered Architecture**: Spring Security 6 JWT RBAC, TOTP QR MFA, RSA-2048 OAEP transport encryption, and clean Controller → Service → Domain → Persistence separation.
+
+---
+
 ## Environment Setup (`.env`)
 
 1. Copy `.envExample` to `.env` in the project root (if `.env` does not already exist):

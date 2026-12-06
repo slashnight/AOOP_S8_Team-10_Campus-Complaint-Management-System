@@ -32,6 +32,7 @@ COMPLAINT_STAFF_ID_ENC=ENCv1:replace_with_aes256_gcm_ciphertext
 COMPLAINT_STAFF_EMAIL_ENC=ENCv1:replace_with_aes256_gcm_ciphertext
 COMPLAINT_STAFF_PASSWORD_HASH=$2a$12$replace_with_bcrypt_12_salted_password_hash
 COMPLAINT_STAFF_EMAIL_SHA256=replace_with_salted_sha256_email_digest
+ADMIN_TOKEN_PASSKEY_HASH=$2a$12$replace_with_bcrypt_12_admin_token_passkey_hash
 
 # ----------------------------------------------------------------------------
 # 4. Encrypted Local Database & Vault File (Git-Ignored in backend/data/)

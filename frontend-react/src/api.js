@@ -1,8 +1,13 @@
 const API_BASE = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api';
 
-function getAuthSession() {
+function getSessionKeyForRole(role) {
+  return role ? `campusresolve_session_${role}` : 'campusresolve_session';
+}
+
+function getAuthSession(role) {
   try {
-    const raw = localStorage.getItem('campusresolve_session');
+    const key = getSessionKeyForRole(role);
+    const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -10,7 +15,36 @@ function getAuthSession() {
 }
 
 export function setAuthSession(session) {
-  localStorage.setItem('campusresolve_session', JSON.stringify(session));
+  const role = session?.user?.role;
+  const key = getSessionKeyForRole(role);
+  localStorage.setItem(key, JSON.stringify(session));
+}
+
+export async function encryptSensitivePayload(payloadObj) {
+  if (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) {
+    const keyRes = await apiRequest('/auth/public-key', { method: 'GET' });
+    if (keyRes && keyRes.publicKey) {
+      const binaryDer = Uint8Array.from(atob(keyRes.publicKey), (c) => c.charCodeAt(0));
+      const rsaKey = await window.crypto.subtle.importKey(
+        'spki',
+        binaryDer.buffer,
+        { name: 'RSA-OAEP', hash: 'SHA-256' },
+        false,
+        ['encrypt']
+      );
+      const plaintextBytes = new TextEncoder().encode(
+        JSON.stringify({ ...payloadObj, ts: Date.now() })
+      );
+      const cipherBuffer = await window.crypto.subtle.encrypt({ name: 'RSA-OAEP' }, rsaKey, plaintextBytes);
+      const cipherBytes = new Uint8Array(cipherBuffer);
+      let binary = '';
+      for (let i = 0; i < cipherBytes.length; i++) {
+        binary += String.fromCharCode(cipherBytes[i]);
+      }
+      return { encryptedPayload: btoa(binary) };
+    }
+  }
+  return payloadObj;
 }
 
 function sleep(ms) {
@@ -18,7 +52,7 @@ function sleep(ms) {
 }
 
 export async function apiRequest(path, options = {}) {
-  const session = getAuthSession();
+  const session = getAuthSession(options.role);
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
@@ -35,7 +69,6 @@ export async function apiRequest(path, options = {}) {
         ...options,
         headers,
       });
-      // Vite proxy returns 500/502/503/504 with empty or non-JSON text when port 8080 is still booting
       if (res.status >= 502 && res.status <= 504 && attempt < 2) {
         await sleep(1200 * (attempt + 1));
         continue;

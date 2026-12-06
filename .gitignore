@@ -1,20 +1,59 @@
 # ============================================================================
-# CampusResolve — Git Ignore Rules
+# CampusResolve — Security & Git Ignore Rules
+# Protects all secrets, API keys, encrypted vaults, tokens, and local DB files
 # ============================================================================
 
-# Environment & Secrets (NEVER commit real API keys or vault secrets)
+# Environment & Secrets (NEVER commit real API keys, DB passwords, or vault keys)
 .env
 .env.*
 *.env
+.env.local
+.env.development
+.env.production
+.env.test
 !.envExample
 !.env.example
 
-# Hardware Admin Security Tokens
+# Local Spring Boot Secret / Override Configs
+application-local.properties
+application-local.yml
+application-local.yaml
+application-secret*.properties
+application-secret*.yml
+
+# Hardware Admin Tokens, Cryptographic Keys & Certificates
 *.token
 *.pem
 *.key
+*.crt
+*.cer
 *.p12
+*.pfx
 *.jks
+*.keystore
+*.truststore
+*.kdbx
+*credentials*.json
+*service-account*.json
+*secret*.json
+*secret*.txt
+
+# Local Encrypted Database, AES-256-GCM Vault Snapshots, Dumps & Runtime Uploads
+backend/data/
+data/
+backend/uploads/
+uploads/
+*.mv.db
+*.trace.db
+*.lock.db
+*.enc
+*.dat
+*.sqlite
+*.sqlite3
+*.db
+*.sql
+*.dump
+*.bak
 
 # Java / Spring Boot / Maven
 backend/target/
@@ -26,19 +65,6 @@ hs_err_pid*
 replay_pid*
 # Keep Maven Wrapper JAR tracked so `./mvnw` works out of the box
 !backend/.mvn/wrapper/maven-wrapper.jar
-
-# Local Encrypted Database, Vault Snapshots & Runtime Uploads (NEVER push to GitHub)
-backend/data/
-data/
-backend/uploads/
-uploads/
-*.mv.db
-*.trace.db
-*.lock.db
-*.enc
-*.dat
-*.sqlite
-*.db
 
 # Node.js / React / Vite
 node_modules/

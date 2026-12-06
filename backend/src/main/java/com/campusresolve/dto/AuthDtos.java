@@ -36,8 +36,9 @@ public class AuthDtos {
     ) {}
 
     public record AdminTokenLoginRequest(
-            @NotBlank(message = "Physical Token Serial is required") String tokenSerial,
-            @NotBlank(message = "Physical Token Passkey is required") String tokenPasskey
+            String encryptedPayload,
+            String tokenSerial,
+            String tokenPasskey
     ) {}
 
     public record MfaChallengeResponse(

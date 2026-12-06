@@ -38,7 +38,13 @@ function isPortListening(port) {
 const children = [];
 function shutdown() {
   for (const child of children) {
-    try { child.kill(); } catch {}
+    try {
+      if (isWin && child.pid) {
+        spawn('taskkill', ['/F', '/T', '/PID', String(child.pid)], { stdio: 'ignore' });
+      } else {
+        child.kill();
+      }
+    } catch {}
   }
   process.exit(0);
 }

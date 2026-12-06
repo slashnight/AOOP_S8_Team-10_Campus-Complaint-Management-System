@@ -42,6 +42,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/complaints/export/**").hasAnyRole("ADMIN", "COMPLAINT_STAFF")
+                        .requestMatchers(HttpMethod.POST, "/api/complaints/*/assign").hasAnyRole("ADMIN", "COMPLAINT_STAFF")
                         .requestMatchers(HttpMethod.PATCH, "/api/complaints/*/status").hasAnyRole("ADMIN", "COMPLAINT_STAFF")
                         .requestMatchers("/api/complaints/**").authenticated()
                         .requestMatchers("/api/profile/**").authenticated()

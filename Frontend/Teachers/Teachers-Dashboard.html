@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 
 <html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>
 @layer base {
@@ -102,15 +102,7 @@
 </div>
 <div class="flex flex-col gap-space-xs">
 <label class="text-label-md text-on-surface-variant" for="input-room">Room / Building <span class="text-error">*</span></label>
-<select class="bg-surface-container-low text-on-surface px-space-md py-space-md rounded-xl focus:outline-none focus:ring-1 focus:ring-primary text-body-md border border-outline-variant/30 cursor-pointer" id="input-room" required="">
-<option disabled="" selected="" value="">Select Room &amp; Building</option>
-<option value="Science Wing - Room 402">Science Wing - Room 402</option>
-<option value="Engineering Hall - Room 101">Engineering Hall - Room 101</option>
-<option value="Library Auditorium - Main Stage">Library Auditorium - Main Stage</option>
-<option value="Arts &amp; Humanities - Studio 204">Arts &amp; Humanities - Studio 204</option>
-<option value="Lecture Hall B - Campus Center">Lecture Hall B - Campus Center</option>
-<option value="Biotech Complex - Lab 3B">Biotech Complex - Lab 3B</option>
-</select>
+<input class="bg-surface-container-low text-on-surface px-space-md py-space-md rounded-xl focus:outline-none focus:ring-1 focus:ring-primary text-body-md border border-outline-variant/30" id="input-room" placeholder="e.g. Academic Block B, Room 302" required="" type="text"/>
 </div>
 </div>
 <!-- Category Selector -->
@@ -160,21 +152,18 @@
 <span class="text-body-sm text-on-surface font-medium">Drag and drop files here, or <span class="text-primary underline">browse</span></span>
 <span class="text-label-sm text-on-surface-variant">Supports PNG, JPG, MP4 up to 50MB</span>
 </div>
-<!-- Previews -->
-<div class="flex flex-col gap-space-sm mt-space-sm bg-surface-container-low p-space-md rounded-xl border border-outline-variant/30" id="upload-panel">
+<!-- Previews (hidden until teacher selects/drops files) -->
+<div class="hidden flex flex-col gap-space-sm mt-space-sm bg-surface-container-low p-space-md rounded-xl border border-outline-variant/30" id="upload-panel">
 <div class="flex items-center justify-between">
 <div class="flex items-center gap-space-xs">
 <span class="material-symbols-outlined text-tertiary text-[20px]" id="upload-spinner">check_circle</span>
 <div>
 <span class="text-body-sm font-semibold text-on-surface block" id="upload-status-title">Attachments Ready</span>
-<span class="text-label-sm text-on-surface-variant" id="upload-status-sub">Upload complete • 2 of 2 files ready</span>
+<span class="text-label-sm text-on-surface-variant" id="upload-status-sub">0 files selected</span>
 </div>
 </div>
 <div class="flex items-center gap-space-xs">
-<button class="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer" id="btn-pause-upload" onclick="togglePauseUpload()" title="Pause / Resume Upload" type="button">
-<span class="material-symbols-outlined text-[18px]" id="pause-icon">pause</span>
-</button>
-<button class="p-1 rounded text-error hover:bg-error/10 transition-colors cursor-pointer" id="btn-cancel-upload" onclick="cancelUpload()" title="Cancel Upload" type="button">
+<button class="p-1 rounded text-error hover:bg-error/10 transition-colors cursor-pointer" id="btn-cancel-upload" onclick="cancelUpload()" title="Clear Selected Files" type="button">
 <span class="material-symbols-outlined text-[18px]">close</span>
 </button>
 </div>
@@ -182,24 +171,7 @@
 <div class="w-full bg-surface-container-highest h-2 rounded-full overflow-hidden">
 <div class="bg-primary h-full rounded-full transition-all duration-300" id="upload-progress-bar" style="width: 100%;"></div>
 </div>
-<div class="flex flex-col gap-space-xs pt-space-xs border-t border-outline-variant/20" id="files-list">
-<div class="flex items-center justify-between text-[11px] text-on-surface-variant" id="file-row-1">
-<div class="flex items-center gap-1.5 truncate max-w-[280px]">
-<span class="material-symbols-outlined text-[14px] text-primary">videocam</span>
-<span class="text-on-surface truncate">lecture_hall_malfunction.mp4</span>
-<span class="text-outline">(42.8 MB / 58.0 MB)</span>
-</div>
-<span class="text-tertiary font-medium text-[10px]" id="file-1-status">Completed</span>
-</div>
-<div class="flex items-center justify-between text-[11px] text-on-surface-variant">
-<div class="flex items-center gap-1.5 truncate max-w-[280px]">
-<span class="material-symbols-outlined text-[14px] text-tertiary">check_circle</span>
-<span class="text-on-surface truncate">projector_unit_diagnostic.jpg</span>
-<span class="text-outline">(3.2 MB / 3.2 MB)</span>
-</div>
-<span class="text-tertiary font-medium text-[10px]">Completed</span>
-</div>
-</div>
+<div class="flex flex-col gap-space-xs pt-space-xs border-t border-outline-variant/20" id="files-list"></div>
 </div>
 </div>
 <button class="mt-space-md w-full bg-primary text-on-primary py-space-md rounded-xl font-semibold flex items-center justify-center gap-space-sm hover:opacity-95 hover:shadow-lg active:scale-[0.99] transition-all shadow-sm cursor-pointer" id="btn-submit-ticket" type="submit">

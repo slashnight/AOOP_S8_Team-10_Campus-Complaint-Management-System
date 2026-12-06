@@ -13,9 +13,15 @@
     ? '/api'
     : 'http://localhost:8080/api';
 
+  function getSessionStorageKey(role) {
+    const resolvedRole = role || getExpectedRole();
+    return resolvedRole ? 'campusresolve_session_' + resolvedRole : 'campusresolve_session';
+  }
+
   function getSession() {
     try {
-      const raw = localStorage.getItem('campusresolve_session');
+      const roleKey = getSessionStorageKey();
+      const raw = localStorage.getItem(roleKey) || localStorage.getItem('campusresolve_session');
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
@@ -23,10 +29,13 @@
   }
 
   function setSession(session) {
-    localStorage.setItem('campusresolve_session', JSON.stringify(session));
+    const role = (session && session.user && session.user.role) || getExpectedRole();
+    localStorage.setItem(getSessionStorageKey(role), JSON.stringify(session));
   }
 
   function clearSession() {
+    const roleKey = getSessionStorageKey();
+    localStorage.removeItem(roleKey);
     localStorage.removeItem('campusresolve_session');
   }
 
@@ -118,9 +127,87 @@
     document.body.appendChild(box);
   };
 
+  function getSeenStorageKey(user) {
+    return 'cr_seen_resolved_' + ((user && (user.id || user.collegeEmail)) || 'default');
+  }
+
+  function getLocallySeenCodes(user) {
+    try {
+      const raw = localStorage.getItem(getSeenStorageKey(user));
+      const parsed = JSON.parse(raw || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function markLocallySeen(user, ticketCode) {
+    if (!ticketCode) return;
+    const key = getSeenStorageKey(user);
+    const list = getLocallySeenCodes(user);
+    if (!list.includes(ticketCode)) {
+      list.push(ticketCode);
+      localStorage.setItem(key, JSON.stringify(list));
+    }
+  }
+
+  function isTicketNotificationSeen(user, ticket) {
+    if (!ticket) return true;
+    if (ticket.reporterNotificationSeen) return true;
+    return getLocallySeenCodes(user).includes(ticket.ticketCode);
+  }
+
+  // Persistently acknowledge a checked complaint in BOTH localStorage and Java backend DB
+  // so it NEVER notifies again during polling or across future login sessions.
+  async function acknowledgeReporterTicket(ticketCode) {
+    if (!ticketCode) return;
+    const session = getSession();
+    const user = session ? session.user : null;
+    markLocallySeen(user, ticketCode);
+
+    if (window.crStudentTicketMap && window.crStudentTicketMap[ticketCode]) {
+      window.crStudentTicketMap[ticketCode].reporterNotificationSeen = true;
+    }
+    if (window.crTeacherTicketMap && window.crTeacherTicketMap[ticketCode]) {
+      window.crTeacherTicketMap[ticketCode].reporterNotificationSeen = true;
+    }
+
+    // Immediately refresh notification banners & bell drawers so checked ticket disappears right away
+    if (user) {
+      if (window.crStudentTicketMap) {
+        const sList = Object.values(window.crStudentTicketMap);
+        updateStudentNotificationDrawer(user, sList);
+        checkAndNotifyResolvedTickets(user, sList, 'crStudentTicketMap');
+      }
+      if (window.crTeacherTicketMap) {
+        const tList = Object.values(window.crTeacherTicketMap);
+        updateTeacherNotificationDrawer(user, tList);
+        checkAndNotifyResolvedTickets(user, tList, 'crTeacherTicketMap');
+      }
+    }
+
+    try {
+      await apiFetch('/complaints/' + encodeURIComponent(ticketCode) + '/acknowledge', {
+        method: 'POST',
+      });
+    } catch {}
+  }
+
+  async function acknowledgeAllResolvedTickets(ticketMap) {
+    if (!ticketMap) return;
+    const tickets = Object.values(ticketMap).filter((t) => t && t.status === 'RESOLVED');
+    for (const t of tickets) {
+      await acknowledgeReporterTicket(t.ticketCode);
+    }
+  }
+
   // Detailed Proof & Notes Viewer for Students & Teachers
   window.crShowReporterResolutionModal = function (ticket) {
     if (!ticket) return;
+    const session = getSession();
+    if (ticket.status === 'RESOLVED' && !isTicketNotificationSeen(session ? session.user : null, ticket)) {
+      acknowledgeReporterTicket(ticket.ticketCode);
+    }
     let modal = document.getElementById('cr-reporter-proof-modal');
     if (modal) modal.remove();
 
@@ -198,16 +285,19 @@
   };
 
   // Shared Live "Work Is Done" Notification Tracker for Students & Teachers
+  // Uses BOTH backend `reporterNotificationSeen` and persistent localStorage so once checked/marked,
+  // it NEVER reappears during polling or after future login sessions.
   function checkAndNotifyResolvedTickets(user, tickets, ticketMapName) {
     if (!user || !Array.isArray(tickets)) return;
-    const storageKey = 'cr_ack_resolved_' + (user.id || user.collegeEmail);
-    let acked = [];
-    try { acked = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch {}
+    const newlyResolved = tickets.filter((t) => t.status === 'RESOLVED' && !isTicketNotificationSeen(user, t));
+    const existingBanner = document.getElementById('cr-work-done-banner');
 
-    const newlyResolved = tickets.filter((t) => t.status === 'RESOLVED' && !acked.includes(t.ticketCode));
-    if (newlyResolved.length === 0) return;
+    if (newlyResolved.length === 0) {
+      if (existingBanner) existingBanner.remove();
+      return;
+    }
 
-    // Trigger toast for newly detected completions
+    // Trigger toast once per session for unseen completions
     const shownToastKey = 'cr_toast_shown_' + (user.id || user.collegeEmail);
     let toasted = [];
     try { toasted = JSON.parse(sessionStorage.getItem(shownToastKey) || '[]'); } catch {}
@@ -226,7 +316,7 @@
     const mainContainer = document.querySelector('main > div') || document.querySelector('main');
     if (!mainContainer) return;
 
-    let banner = document.getElementById('cr-work-done-banner');
+    let banner = existingBanner;
     if (!banner) {
       banner = document.createElement('div');
       banner.id = 'cr-work-done-banner';
@@ -258,10 +348,11 @@
       </div>
     `;
 
-    document.getElementById('cr-ack-resolved-btn').onclick = () => {
-      const updatedAck = Array.from(new Set([...acked, ...newlyResolved.map((x) => x.ticketCode)]));
-      localStorage.setItem(storageKey, JSON.stringify(updatedAck));
+    document.getElementById('cr-ack-resolved-btn').onclick = async () => {
       banner.remove();
+      for (const item of newlyResolved) {
+        await acknowledgeReporterTicket(item.ticketCode);
+      }
     };
   }
 
@@ -634,9 +725,9 @@
           <input id="cr-token-passkey" type="password" required placeholder="Hardware Token Passkey" class="w-full bg-[#222a3d] text-[#dae2fd] px-3.5 py-2.5 rounded-xl text-sm font-mono outline-none" />
           <button type="submit" class="w-full py-3 rounded-xl bg-[#ffb4ab] text-[#690005] font-semibold text-sm cursor-pointer">Verify Physical Token &amp; Enter Admin Dashboard</button>
         </form>
-        <div class="mt-4 flex justify-between items-center text-xs text-[#c2c6d6] bg-[#131b2e] p-3 rounded-xl">
-          <span>Serial: <code class="text-[#adc6ff]">CR-HW-TOKEN-2026-001</code></span>
-          <button id="cr-dl-token" type="button" class="text-[#adc6ff] font-semibold hover:underline cursor-pointer">Download .token</button>
+        <div class="mt-4 text-[11px] text-[#c2c6d6] bg-[#131b2e] p-3 rounded-xl flex items-center gap-2">
+          <span class="material-symbols-outlined text-[#4ae176] text-[16px]">verified_user</span>
+          <span>RSA-2048 OAEP encrypted hardware token verification.</span>
         </div>
       </div>
     `;
@@ -655,29 +746,18 @@
       } catch {}
     };
 
-    document.getElementById('cr-dl-token').onclick = () => {
-      const blob = new Blob(
-        [JSON.stringify({ tokenSerial: 'CR-HW-TOKEN-2026-001', tokenPasskey: 'SOVEREIGN-KEY-9942-X9A7' }, null, 2)],
-        { type: 'application/json' }
-      );
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'admin-physical-pass.token';
-      a.click();
-      URL.revokeObjectURL(url);
-    };
-
     document.getElementById('cr-admin-form').onsubmit = async (e) => {
       e.preventDefault();
       alertBox.classList.add('hidden');
       try {
+        const envelope = await encryptComplaintLoginEnvelope({
+          tokenSerial: document.getElementById('cr-token-serial').value,
+          tokenPasskey: document.getElementById('cr-token-passkey').value,
+        });
+        document.getElementById('cr-token-passkey').value = '';
         const data = await apiFetch('/auth/admin/token-login', {
           method: 'POST',
-          body: JSON.stringify({
-            tokenSerial: document.getElementById('cr-token-serial').value,
-            tokenPasskey: document.getElementById('cr-token-passkey').value,
-          }),
+          body: JSON.stringify(envelope),
         });
         setSession({ accessToken: data.accessToken, user: data.user });
         overlay.remove();
@@ -729,6 +809,13 @@
     }
     window.openStudentProfile = function () {
       window.location.href = 'Profile.html';
+    };
+
+    // Hook "Mark all as read" button in Student Notification Drawer so it persists permanently
+    const origMarkAllStudent = window.markAllNotificationsRead;
+    window.markAllNotificationsRead = function () {
+      if (typeof origMarkAllStudent === 'function') origMarkAllStudent();
+      acknowledgeAllResolvedTickets(window.crStudentTicketMap);
     };
 
     const previewList = document.getElementById('proof-preview-list');
@@ -836,12 +923,104 @@
           form.reset();
           window.crStudentFiles = [];
           renderStudentPickedFiles();
-          loadStudentComplaints(user);
+          window.crRefreshStudentComplaints = () => loadStudentComplaints(user);
+
+    // Download ALL student complaints as CSV (unfiltered regardless of active filter pill or search query)
+    window.downloadStudentComplaintsCSV = function () {
+      const allTickets = Object.values(window.crStudentTicketMap || {});
+      if (allTickets.length === 0) {
+        if (typeof showToast === 'function') showToast('No complaints available to export.', 'warning');
+        return;
+      }
+      const escapeCsv = (val) => {
+        if (val === null || val === undefined) return '""';
+        return '"' + String(val).replace(/"/g, '""') + '"';
+      };
+      const headers = [
+        'Ticket ID', 'Issue Title', 'Location / Room', 'Category', 'Priority',
+        'Status', 'Assigned Staff', 'Submitted Date', 'Description', 'Management Resolution Notes'
+      ];
+      const rows = [headers.map(escapeCsv).join(',')];
+      allTickets.forEach((t) => {
+        rows.push([
+          escapeCsv(t.ticketCode),
+          escapeCsv(t.title),
+          escapeCsv(t.location),
+          escapeCsv(t.category),
+          escapeCsv(t.priority),
+          escapeCsv(t.status),
+          escapeCsv(t.assignedStaffName || 'Complaint Management Staff'),
+          escapeCsv(t.createdAt ? new Date(t.createdAt).toLocaleString() : ''),
+          escapeCsv(t.description || ''),
+          escapeCsv(t.resolutionNotes || '')
+        ].join(','));
+      });
+      const blob = new Blob([rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'campusresolve_student_complaints.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (typeof showToast === 'function') {
+        showToast('Exported all ' + allTickets.length + ' complaint(s) to campusresolve_student_complaints.csv', 'success');
+      }
+    };
+
+    loadStudentComplaints(user);
         } catch (err) {
           if (typeof showToast === 'function') showToast(err.message, 'error');
         }
       }, true);
     }
+
+    window.crRefreshStudentComplaints = () => loadStudentComplaints(user);
+
+    // Download ALL student complaints as CSV (unfiltered regardless of active filter pill or search query)
+    window.downloadStudentComplaintsCSV = function () {
+      const allTickets = Object.values(window.crStudentTicketMap || {});
+      if (allTickets.length === 0) {
+        if (typeof showToast === 'function') showToast('No complaints available to export.', 'warning');
+        return;
+      }
+      const escapeCsv = (val) => {
+        if (val === null || val === undefined) return '""';
+        return '"' + String(val).replace(/"/g, '""') + '"';
+      };
+      const headers = [
+        'Ticket ID', 'Issue Title', 'Location / Room', 'Category', 'Priority',
+        'Status', 'Assigned Staff', 'Submitted Date', 'Description', 'Management Resolution Notes'
+      ];
+      const rows = [headers.map(escapeCsv).join(',')];
+      allTickets.forEach((t) => {
+        rows.push([
+          escapeCsv(t.ticketCode),
+          escapeCsv(t.title),
+          escapeCsv(t.location),
+          escapeCsv(t.category),
+          escapeCsv(t.priority),
+          escapeCsv(t.status),
+          escapeCsv(t.assignedStaffName || 'Complaint Management Staff'),
+          escapeCsv(t.createdAt ? new Date(t.createdAt).toLocaleString() : ''),
+          escapeCsv(t.description || ''),
+          escapeCsv(t.resolutionNotes || '')
+        ].join(','));
+      });
+      const blob = new Blob([rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'campusresolve_student_complaints.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (typeof showToast === 'function') {
+        showToast('Exported all ' + allTickets.length + ' complaint(s) to campusresolve_student_complaints.csv', 'success');
+      }
+    };
 
     loadStudentComplaints(user);
     setInterval(() => loadStudentComplaints(user), 5000);
@@ -871,7 +1050,7 @@
       }
 
       // Update Student Notification Bell & Drawer
-      updateStudentNotificationDrawer(tickets);
+      updateStudentNotificationDrawer(user, tickets);
       checkAndNotifyResolvedTickets(user, tickets, 'crStudentTicketMap');
 
       const tbody = document.getElementById('tracker-tickets-tbody');
@@ -918,17 +1097,25 @@
           </tr>
         `;
       }).join('');
+
+      // Re-apply active status filter pill & search query so non-matching tickets stay hidden across live polls
+      if (typeof window.filterTrackerTable === 'function') {
+        const searchEl = document.getElementById('tracker-search-input');
+        window.filterTrackerTable(searchEl ? searchEl.value : '');
+      }
     } catch {}
   }
 
-  function updateStudentNotificationDrawer(tickets) {
+  function updateStudentNotificationDrawer(user, tickets) {
     const badge = document.getElementById('notif-badge-count');
     const drawerPill = document.getElementById('notif-drawer-pill');
     const list = document.getElementById('notification-list');
     if (!list) return;
 
-    const resolvedAndActive = tickets.filter((t) => t.status === 'RESOLVED' || t.status === 'IN_PROGRESS');
-    const resolvedCount = tickets.filter((t) => t.status === 'RESOLVED').length;
+    const resolvedAndActive = tickets.filter((t) =>
+      (t.status === 'RESOLVED' && !isTicketNotificationSeen(user, t)) || t.status === 'IN_PROGRESS'
+    );
+    const resolvedCount = tickets.filter((t) => t.status === 'RESOLVED' && !isTicketNotificationSeen(user, t)).length;
 
     if (badge) {
       if (resolvedCount > 0) {
@@ -991,12 +1178,21 @@
       window.location.href = 'Profile.html';
     };
 
+    // Hook "Mark all as read" button in Teacher Notification Drawer so it persists permanently
+    const origMarkAllTeacher = window.markAllNotificationsAsRead;
+    window.markAllNotificationsAsRead = function () {
+      if (typeof origMarkAllTeacher === 'function') origMarkAllTeacher();
+      acknowledgeAllResolvedTickets(window.crTeacherTicketMap);
+    };
+
     window.crTeacherFiles = [];
+    const uploadPanelEl = document.getElementById('upload-panel');
     const filesListEl = document.getElementById('files-list');
     const subStatusEl = document.getElementById('upload-status-sub');
+    if (uploadPanelEl) uploadPanelEl.classList.add('hidden');
     if (filesListEl && !filesListEl.dataset.crCleaned) {
       filesListEl.dataset.crCleaned = '1';
-      filesListEl.innerHTML = '<div class="text-[11px] text-on-surface-variant italic">No files attached yet. Browse or drop photos/videos above.</div>';
+      filesListEl.innerHTML = '';
       if (subStatusEl) subStatusEl.textContent = '0 files selected';
     }
 
@@ -1008,6 +1204,8 @@
 
     window.cancelUpload = function () {
       window.crTeacherFiles = [];
+      const inp = document.getElementById('hidden-file-input');
+      if (inp) inp.value = '';
       renderTeacherPickedFiles();
     };
 
@@ -1020,10 +1218,15 @@
 
     function renderTeacherPickedFiles() {
       if (!filesListEl) return;
-      if (subStatusEl) subStatusEl.textContent = window.crTeacherFiles.length + ' file(s) ready to upload';
       if (window.crTeacherFiles.length === 0) {
-        filesListEl.innerHTML = '<div class="text-[11px] text-on-surface-variant italic">No files attached yet.</div>';
+        if (uploadPanelEl) uploadPanelEl.classList.add('hidden');
+        if (subStatusEl) subStatusEl.textContent = '0 files selected';
+        filesListEl.innerHTML = '';
         return;
+      }
+      if (uploadPanelEl) uploadPanelEl.classList.remove('hidden');
+      if (subStatusEl) {
+        subStatusEl.textContent = window.crTeacherFiles.length + ' file' + (window.crTeacherFiles.length === 1 ? '' : 's') + ' ready to upload';
       }
       filesListEl.innerHTML = window.crTeacherFiles.map((f, idx) => {
         const isVid = f.type.startsWith('video') || /\.(mp4|mov|webm)$/i.test(f.name);
@@ -1073,9 +1276,103 @@
         document.getElementById('complaint-form')?.reset();
         window.crTeacherFiles = [];
         renderTeacherPickedFiles();
-        loadTeacherComplaints(user);
+        // Override Download CSV so it ALWAYS exports ALL of the teacher's complaints (unfiltered)
+    window.downloadComplaintsCSV = function () {
+      const allTickets = Object.values(window.crTeacherTicketMap || {});
+      if (allTickets.length === 0) {
+        if (typeof window.showToast === 'function') {
+          window.showToast('No complaints available to export.', 'Export Empty', true);
+        }
+        return;
+      }
+      const escapeCsv = (val) => {
+        if (val === null || val === undefined) return '""';
+        const s = String(val).replace(/"/g, '""');
+        return '"' + s + '"';
+      };
+      const headers = [
+        'Ticket ID', 'Issue Title', 'Location / Room', 'Category', 'Priority',
+        'Status', 'Assigned Staff', 'Submitted Date', 'Description', 'Management Resolution Notes'
+      ];
+      const rows = [headers.map(escapeCsv).join(',')];
+      allTickets.forEach((t) => {
+        rows.push([
+          escapeCsv(t.ticketCode),
+          escapeCsv(t.title),
+          escapeCsv(t.location),
+          escapeCsv(t.category),
+          escapeCsv(t.priority),
+          escapeCsv(t.status),
+          escapeCsv(t.assignedStaffName || 'Complaint Management Staff'),
+          escapeCsv(t.createdAt ? new Date(t.createdAt).toLocaleString() : ''),
+          escapeCsv(t.description || ''),
+          escapeCsv(t.resolutionNotes || '')
+        ].join(','));
+      });
+      const blob = new Blob([rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'campusresolve_teacher_complaints.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (typeof window.showToast === 'function') {
+        window.showToast('Exported all ' + allTickets.length + ' complaint(s) to campusresolve_teacher_complaints.csv', 'CSV Downloaded');
+      }
+    };
+
+    loadTeacherComplaints(user);
       } catch (err) {
         if (typeof showToast === 'function') showToast(err.message, 'Error', true);
+      }
+    };
+
+    // Override Download CSV so it ALWAYS exports ALL of the teacher's complaints (unfiltered)
+    window.downloadComplaintsCSV = function () {
+      const allTickets = Object.values(window.crTeacherTicketMap || {});
+      if (allTickets.length === 0) {
+        if (typeof window.showToast === 'function') {
+          window.showToast('No complaints available to export.', 'Export Empty', true);
+        }
+        return;
+      }
+      const escapeCsv = (val) => {
+        if (val === null || val === undefined) return '""';
+        const s = String(val).replace(/"/g, '""');
+        return '"' + s + '"';
+      };
+      const headers = [
+        'Ticket ID', 'Issue Title', 'Location / Room', 'Category', 'Priority',
+        'Status', 'Assigned Staff', 'Submitted Date', 'Description', 'Management Resolution Notes'
+      ];
+      const rows = [headers.map(escapeCsv).join(',')];
+      allTickets.forEach((t) => {
+        rows.push([
+          escapeCsv(t.ticketCode),
+          escapeCsv(t.title),
+          escapeCsv(t.location),
+          escapeCsv(t.category),
+          escapeCsv(t.priority),
+          escapeCsv(t.status),
+          escapeCsv(t.assignedStaffName || 'Complaint Management Staff'),
+          escapeCsv(t.createdAt ? new Date(t.createdAt).toLocaleString() : ''),
+          escapeCsv(t.description || ''),
+          escapeCsv(t.resolutionNotes || '')
+        ].join(','));
+      });
+      const blob = new Blob([rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'campusresolve_teacher_complaints.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (typeof window.showToast === 'function') {
+        window.showToast('Exported all ' + allTickets.length + ' complaint(s) to campusresolve_teacher_complaints.csv', 'CSV Downloaded');
       }
     };
 
@@ -1114,7 +1411,7 @@
       if (chipComp) chipComp.textContent = `(${resolvedCount})`;
       if (chipOver) chipOver.textContent = `(0)`;
 
-      updateTeacherNotificationDrawer(tickets);
+      updateTeacherNotificationDrawer(user, tickets);
       checkAndNotifyResolvedTickets(user, tickets, 'crTeacherTicketMap');
 
       const container = document.getElementById('tickets-container');
@@ -1128,12 +1425,14 @@
       container.innerHTML = tickets.map((t) => {
         const isResolved = t.status === 'RESOLVED';
         const statusAttr = isResolved ? 'completed' : 'in progress';
+        const urgencyScore = t.priority === 'EMERGENCY' ? 4 : t.priority === 'HIGH' ? 3 : t.priority === 'MEDIUM' ? 2 : 1;
+        const createdIso = t.createdAt || '';
         const statusBadge = isResolved
           ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] bg-tertiary/20 text-tertiary font-semibold flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">check_circle</span> Work Completed</span>'
           : '<span class="px-2.5 py-0.5 rounded-full text-[11px] bg-primary/15 text-primary font-semibold flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span> ' + escapeHtml(t.status) + '</span>';
 
         return `
-          <div onclick="window.crShowReporterResolutionModal(window.crTeacherTicketMap['${t.ticketCode}'])" class="ticket-card bg-surface-container-low p-4 rounded-xl flex flex-col gap-2 border ${isResolved ? 'border-tertiary/40' : 'border-outline-variant/20'} hover:border-primary/40 transition-all shrink-0 cursor-pointer" data-category="${escapeHtml((t.category || '').toLowerCase())}" data-status="${statusAttr}">
+          <div onclick="window.crShowReporterResolutionModal(window.crTeacherTicketMap['${t.ticketCode}'])" class="ticket-card bg-surface-container-low p-4 rounded-xl flex flex-col gap-2 border ${isResolved ? 'border-tertiary/40' : 'border-outline-variant/20'} hover:border-primary/40 transition-all shrink-0 cursor-pointer" data-category="${escapeHtml((t.category || '').toLowerCase())}" data-status="${statusAttr}" data-date="${escapeHtml(createdIso)}" data-urgency="${urgencyScore}">
             <div class="flex items-center justify-between">
               <span class="text-xs text-primary font-mono font-bold">${escapeHtml(t.ticketCode)}</span>
               ${statusBadge}
@@ -1152,18 +1451,27 @@
             </div>
           </div>
         `;
-      }).join('');
+      }).join('') + '<div id="no-results-msg" style="display:none;" class="p-6 text-center text-xs text-on-surface-variant">No complaints match the selected filter.</div>';
+
+      if (typeof window.sortTicketCards === 'function') {
+        window.sortTicketCards();
+      }
+      if (typeof window.filterTicketCards === 'function') {
+        window.filterTicketCards();
+      }
     } catch {}
   }
 
-  function updateTeacherNotificationDrawer(tickets) {
+  function updateTeacherNotificationDrawer(user, tickets) {
     const headerBadge = document.getElementById('header-unread-badge');
     const drawerBadge = document.getElementById('drawer-unread-count-badge');
     const list = document.getElementById('notification-list-container');
     if (!list) return;
 
-    const updates = tickets.filter((t) => t.status === 'RESOLVED' || t.status === 'IN_PROGRESS');
-    const resolvedCount = tickets.filter((t) => t.status === 'RESOLVED').length;
+    const updates = tickets.filter((t) =>
+      (t.status === 'RESOLVED' && !isTicketNotificationSeen(user, t)) || t.status === 'IN_PROGRESS'
+    );
+    const resolvedCount = tickets.filter((t) => t.status === 'RESOLVED' && !isTicketNotificationSeen(user, t)).length;
 
     if (headerBadge) {
       if (resolvedCount > 0) {
@@ -1214,6 +1522,101 @@
     const inspectedTickets = new Set();
     window.crResolutionFiles = [];
     window.crStaffTicketMap = {};
+
+    // Dedicated Logout handler for Complaint Panel header Logout button
+    window.crStaffLogout = function () {
+      clearSession();
+      handleUnauthenticated('COMPLAINT_STAFF');
+    };
+
+    // Persistent Staff Notification helpers (localStorage-backed so Mark All Read & Dismiss stick permanently)
+    function getStaffSeenNotifCodes() {
+      try {
+        const raw = localStorage.getItem('cr_staff_seen_notifs');
+        const parsed = JSON.parse(raw || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function markStaffNotifSeen(codes) {
+      const existing = getStaffSeenNotifCodes();
+      let changed = false;
+      codes.forEach((c) => {
+        if (c && !existing.includes(c)) {
+          existing.push(c);
+          changed = true;
+        }
+      });
+      if (changed) {
+        localStorage.setItem('cr_staff_seen_notifs', JSON.stringify(existing));
+      }
+    }
+
+    window.renderStaffNotifications = function (ticketsList) {
+      const listEl = document.getElementById('staff-notif-list');
+      const badgeEl = document.getElementById('staff-notif-badge');
+      const subEl = document.getElementById('staff-notif-subtitle');
+      const tabEl = document.getElementById('staff-notif-all-tab');
+      if (!listEl) return;
+
+      const seen = getStaffSeenNotifCodes();
+      const unread = (ticketsList || []).filter(
+        (t) => t && t.status !== 'RESOLVED' && !seen.includes(t.ticketCode)
+      );
+
+      if (badgeEl) {
+        if (unread.length > 0) {
+          badgeEl.textContent = String(unread.length);
+          badgeEl.classList.remove('hidden');
+        } else {
+          badgeEl.textContent = '0';
+          badgeEl.classList.add('hidden');
+        }
+      }
+      if (subEl) subEl.textContent = unread.length + ' unread alert' + (unread.length === 1 ? '' : 's') + ' & dispatches';
+      if (tabEl) tabEl.textContent = 'All (' + unread.length + ')';
+
+      if (unread.length === 0) {
+        listEl.innerHTML = '<div class="p-6 text-center text-xs text-on-surface-variant">All caught up! No unread complaint notifications.</div>';
+        return;
+      }
+
+      listEl.innerHTML = unread.map((t) => {
+        const isUrgent = t.priority === 'EMERGENCY' || t.priority === 'HIGH';
+        const borderCls = isUrgent ? 'border-error' : 'border-primary';
+        const badgeCls = isUrgent ? 'bg-error-container text-on-error-container' : 'bg-primary/20 text-primary';
+        return `
+          <div class="p-space-md rounded-xl bg-surface-container-low border-l-4 ${borderCls} flex flex-col gap-space-xs relative group">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-space-xs">
+                <span class="px-space-xs py-0.5 ${badgeCls} text-label-sm rounded uppercase font-semibold">${escapeHtml(t.priority || 'NEW')}</span>
+                <span class="text-label-sm text-primary font-mono font-semibold">${escapeHtml(t.ticketCode)}</span>
+              </div>
+              <span class="text-label-sm text-on-surface-variant">${escapeHtml(t.reporterName || 'Reporter')}</span>
+            </div>
+            <p class="text-body-sm font-semibold text-on-surface">${escapeHtml(t.title)}</p>
+            <span class="text-body-sm text-on-surface-variant">${escapeHtml(t.location)} • ${escapeHtml(t.category || '')}</span>
+            <div class="flex items-center gap-space-sm pt-space-xs">
+              <button type="button" class="px-space-sm py-1 bg-primary text-on-primary rounded-lg text-label-sm font-medium hover:opacity-90 cursor-pointer" onclick="window.dismissStaffNotification('${escapeHtml(t.ticketCode)}'); document.getElementById('notification-drawer').classList.add('hidden'); openDetailModal('${escapeHtml(t.ticketCode)}');">View Ticket</button>
+              <button type="button" class="text-label-sm text-on-surface-variant hover:text-on-surface ml-auto cursor-pointer" onclick="window.dismissStaffNotification('${escapeHtml(t.ticketCode)}')">Dismiss</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.dismissStaffNotification = function (ticketCode) {
+      markStaffNotifSeen([ticketCode]);
+      window.renderStaffNotifications(Object.values(window.crStaffTicketMap || {}));
+    };
+
+    window.markAllStaffNotificationsRead = function () {
+      const allCodes = Object.values(window.crStaffTicketMap || {}).map((t) => t.ticketCode);
+      markStaffNotifSeen(allCodes);
+      window.renderStaffNotifications([]);
+    };
 
     function showStaffToast(msg) {
       let t = document.getElementById('cr-staff-toast');
@@ -1484,6 +1887,10 @@
       window.crStaffTicketMap = {};
       tickets.forEach((t) => { window.crStaffTicketMap[t.ticketCode] = t; });
 
+      if (typeof window.renderStaffNotifications === 'function') {
+        window.renderStaffNotifications(tickets);
+      }
+
       // Update top stat counters dynamically
       const activeCount = tickets.filter((t) => t.status !== 'RESOLVED').length;
       const resolvedCount = tickets.filter((t) => t.status === 'RESOLVED').length;
@@ -1688,6 +2095,67 @@
       });
       window.navigateToDashboard = () => { window.location.href = 'Teachers-Dashboard.html'; };
       hydrateTeacherProfileDom(user);
+
+      // Sync Teacher Profile notification bell & drawer with live backend complaints (matching Teachers-Dashboard)
+      const origMarkAllProfile = window.markAllNotificationsAsRead;
+      window.markAllNotificationsAsRead = function () {
+        if (typeof origMarkAllProfile === 'function') origMarkAllProfile();
+        acknowledgeAllResolvedTickets(window.crTeacherTicketMap);
+      };
+      const origClearAllProfile = window.clearAllNotifications;
+      window.clearAllNotifications = function () {
+        if (typeof origClearAllProfile === 'function') origClearAllProfile();
+        acknowledgeAllResolvedTickets(window.crTeacherTicketMap);
+      };
+      // Override Download CSV so it ALWAYS exports ALL of the teacher's complaints (unfiltered)
+    window.downloadComplaintsCSV = function () {
+      const allTickets = Object.values(window.crTeacherTicketMap || {});
+      if (allTickets.length === 0) {
+        if (typeof window.showToast === 'function') {
+          window.showToast('No complaints available to export.', 'Export Empty', true);
+        }
+        return;
+      }
+      const escapeCsv = (val) => {
+        if (val === null || val === undefined) return '""';
+        const s = String(val).replace(/"/g, '""');
+        return '"' + s + '"';
+      };
+      const headers = [
+        'Ticket ID', 'Issue Title', 'Location / Room', 'Category', 'Priority',
+        'Status', 'Assigned Staff', 'Submitted Date', 'Description', 'Management Resolution Notes'
+      ];
+      const rows = [headers.map(escapeCsv).join(',')];
+      allTickets.forEach((t) => {
+        rows.push([
+          escapeCsv(t.ticketCode),
+          escapeCsv(t.title),
+          escapeCsv(t.location),
+          escapeCsv(t.category),
+          escapeCsv(t.priority),
+          escapeCsv(t.status),
+          escapeCsv(t.assignedStaffName || 'Complaint Management Staff'),
+          escapeCsv(t.createdAt ? new Date(t.createdAt).toLocaleString() : ''),
+          escapeCsv(t.description || ''),
+          escapeCsv(t.resolutionNotes || '')
+        ].join(','));
+      });
+      const blob = new Blob([rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'campusresolve_teacher_complaints.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (typeof window.showToast === 'function') {
+        window.showToast('Exported all ' + allTickets.length + ' complaint(s) to campusresolve_teacher_complaints.csv', 'CSV Downloaded');
+      }
+    };
+
+    loadTeacherComplaints(user);
+      setInterval(() => loadTeacherComplaints(user), 5000);
     }
 
     if (path.includes('Complaint-Dashboard.html')) {

@@ -39,6 +39,10 @@ export default function StudentTeacherAuth({ role }) {
     e.preventDefault();
     setError('');
     setInfo('');
+    if (regForm.password.length < 6) {
+      setError('Password must be at least 6 characters long.');
+      return;
+    }
     if (regForm.password !== regForm.confirmPassword) {
       setError('Password and Confirm Password do not match.');
       return;
@@ -47,7 +51,16 @@ export default function StudentTeacherAuth({ role }) {
     try {
       const res = await apiRequest('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ ...regForm, role }),
+        body: JSON.stringify({
+          ...regForm,
+          name: regForm.name.trim(),
+          rollNumber: regForm.rollNumber.trim(),
+          branch: regForm.branch.trim(),
+          department: regForm.department.trim(),
+          collegeEmail: regForm.collegeEmail.trim(),
+          phoneNumber: regForm.phoneNumber.trim(),
+          role,
+        }),
       });
       localStorage.setItem(`campusresolve_last_id_${role}`, regForm.collegeEmail.trim());
       setMfaCode('');
@@ -56,13 +69,7 @@ export default function StudentTeacherAuth({ role }) {
       setInfo(res.message);
       setStep('mfa');
     } catch (err) {
-      if (err.message && err.message.toLowerCase().includes('already registered')) {
-        setLoginForm({ identifier: regForm.collegeEmail || regForm.rollNumber, password: '' });
-        setMode('login');
-        setInfo('Account already registered! Sign in below using your stored credentials.');
-      } else {
-        setError(err.message);
-      }
+      setError(err.message || 'Registration failed. Please check your details and try again.');
     } finally {
       setLoading(false);
     }
@@ -76,7 +83,11 @@ export default function StudentTeacherAuth({ role }) {
     try {
       const res = await apiRequest('/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ ...loginForm, role }),
+        body: JSON.stringify({
+          identifier: loginForm.identifier.trim(),
+          password: loginForm.password,
+          role,
+        }),
       });
       localStorage.setItem(`campusresolve_last_id_${role}`, loginForm.identifier.trim());
       setMfaChallenge(res);
@@ -188,7 +199,7 @@ export default function StudentTeacherAuth({ role }) {
               </div>
 
               {mode === 'register' ? (
-                <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                <form onSubmit={handleRegisterSubmit} autoComplete="off" className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs text-on-surface-variant mb-1">Full Name</label>

@@ -299,7 +299,62 @@ erDiagram
 
 ---
 
-## 6. Repository Directory Structure
+## 6. AOOP Engineering Mapping (M1–M6 / CO1–CO6)
+
+| Module / Outcome | Architectural Principle | Implementation in CampusResolve |
+| :--- | :--- | :--- |
+| **M1 (CO1)** | Encapsulation, Object Guarantees & Eliminating Illegal States | `ComplaintCategory`, `ResolutionRecord` (immutable factory enforcing mandatory notes + proof), `BaseUser`, and `ResolvedState` (blocks editing/rolling back closed tickets with `409 ILLEGAL_TICKET_STATE`). |
+| **M2 (CO2)** | Abstract Classes, LSP & Interface Segregation (ISP) | `AbstractCampusUser` → `StudentUser`, `TeacherUser`, `TechnicianUser`, `AdminUser`; `BaseUser` (`@MappedSuperclass`); segregated contracts (`ComplaintSubmissionService`, `TechnicianDispatchService`, `AdminGovernanceService`, `ProfileManagementService`). |
+| **M3 (CO3)** | SOLID, DI, State, Strategy & Observer Patterns | **State**: `RegisteredState`, `AssignedState`, `InProgressState`, `ResolvedState`. **Strategy**: `WorkloadBasedStrategy`, `CategoryMatchStrategy` via `TechnicianAssignmentRouter`. **Observer**: `StudentNotificationObserver`, `VaultSyncObserver`, `AuditLogObserver`. |
+| **M4 (CO4)** | Failure as a First-Class Design Concern | `GlobalExceptionHandler` (`@RestControllerAdvice`) returning structured `ApiErrorResponse` for `IllegalTicketStateException` (`409`), `ResolutionProofMissingException` (`400`), `ResourceNotFoundException` (`404`), and graceful fallback on `ExternalNlpServiceException`. |
+| **M5 (CO5)** | Persistence, ORM Mapping & Atomic Transactions | JPA `@ManyToOne` foreign key `complaint_tickets.technician_id` → `user_accounts.id`, `@Embedded ResolutionRecord`, `@Transactional` atomic workflows in `ComplaintWorkflowService`, H2 `CIPHER=AES` + `AES-256-GCM` vault (`backend/data/`) + MySQL/PostgreSQL profiles. |
+| **M6 (CO6)** | Security by Design & Layered Architecture | Spring Security 6 stateless JWT RBAC (`STUDENT`, `TEACHER`, `COMPLAINT_STAFF`, `ADMIN`), RFC 6238 TOTP MFA, RSA-2048 OAEP transport encryption, clean separation of Controller → Service → Domain → Repository → External NLP API. |
+
+```mermaid
+classDiagram
+    class AbstractCampusUser {
+        <<abstract>>
+        +getDashboardRoute() String
+        +canSelfRegister() boolean
+        +canResolveComplaints() boolean
+    }
+    AbstractCampusUser <|-- StudentUser
+    AbstractCampusUser <|-- TeacherUser
+    AbstractCampusUser <|-- TechnicianUser
+    AbstractCampusUser <|-- AdminUser
+
+    class TicketState {
+        <<interface>>
+        +statusName() String
+        +assign(ticket, tech)
+        +startProgress(ticket, tech)
+        +resolve(ticket, resolution, tech)
+    }
+    TicketState <|.. RegisteredState
+    TicketState <|.. AssignedState
+    TicketState <|.. InProgressState
+    TicketState <|.. ResolvedState
+
+    class AssignmentStrategy {
+        <<interface>>
+        +strategyKey() String
+        +selectTechnician(ticket, techs, workload)
+    }
+    AssignmentStrategy <|.. WorkloadBasedStrategy
+    AssignmentStrategy <|.. CategoryMatchStrategy
+
+    class TicketLifecycleObserver {
+        <<interface>>
+        +onTicketEvent(event)
+    }
+    TicketLifecycleObserver <|.. StudentNotificationObserver
+    TicketLifecycleObserver <|.. VaultSyncObserver
+    TicketLifecycleObserver <|.. AuditLogObserver
+```
+
+---
+
+## 7. Repository Directory Structure
 
 ```text
 Campus-Complaint-Management-System/

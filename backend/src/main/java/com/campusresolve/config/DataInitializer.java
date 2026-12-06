@@ -38,6 +38,7 @@ public class DataInitializer implements CommandLineRunner {
     private final String encryptedStaffId;
     private final String encryptedStaffEmail;
     private final String staffPasswordBcryptHash;
+    private final String adminTokenPasskeyHash;
     private final boolean legacyMigrationEnabled;
 
     public DataInitializer(
@@ -50,6 +51,7 @@ public class DataInitializer implements CommandLineRunner {
             @Value("${app.complaint.staff.id-enc}") String encryptedStaffId,
             @Value("${app.complaint.staff.email-enc}") String encryptedStaffEmail,
             @Value("${app.complaint.staff.password-hash}") String staffPasswordBcryptHash,
+            @Value("${app.admin.token.passkey-hash}") String adminTokenPasskeyHash,
             @Value("${app.vault.migrate-legacy:true}") boolean legacyMigrationEnabled) {
         this.userRepo = userRepo;
         this.tokenRepo = tokenRepo;
@@ -60,6 +62,7 @@ public class DataInitializer implements CommandLineRunner {
         this.encryptedStaffId = encryptedStaffId;
         this.encryptedStaffEmail = encryptedStaffEmail;
         this.staffPasswordBcryptHash = staffPasswordBcryptHash;
+        this.adminTokenPasskeyHash = adminTokenPasskeyHash;
         this.legacyMigrationEnabled = legacyMigrationEnabled;
     }
 
@@ -113,7 +116,8 @@ public class DataInitializer implements CommandLineRunner {
                         continue;
                     }
                     String email = rs.getString("COLLEGE_EMAIL");
-                    if (email != null && userRepo.findByCollegeEmailIgnoreCase(email).isEmpty()) {
+                    Role parsedRole = Role.valueOf(roleStr.toUpperCase());
+                    if (email != null && userRepo.findByCollegeEmailIgnoreCaseAndRole(email, parsedRole).isEmpty()) {
                         UserAccount u = new UserAccount();
                         u.setName(rs.getString("NAME"));
                         u.setRollNumber(rs.getString("ROLL_NUMBER"));
@@ -149,7 +153,10 @@ public class DataInitializer implements CommandLineRunner {
                         String repEmail = trs.getString("REPORTER_EMAIL");
                         t.setReporterEmail(repEmail);
                         if (repEmail != null) {
-                            userRepo.findByCollegeEmailIgnoreCase(repEmail)
+                            String repRoleStr = trs.getString("REPORTER_ROLE");
+                            Role inferredRole = (repRoleStr != null && repRoleStr.toUpperCase().contains("TEACHER"))
+                                    ? Role.TEACHER : Role.STUDENT;
+                            userRepo.findByCollegeEmailIgnoreCaseAndRole(repEmail, inferredRole)
                                     .ifPresent(owner -> t.setReporterId(owner.getId()));
                         }
                         if (t.getReporterId() == null) {
@@ -203,11 +210,31 @@ public class DataInitializer implements CommandLineRunner {
                     WHERE UPPER(tc.TABLE_NAME) = 'USER_ACCOUNTS'
                       AND tc.CONSTRAINT_TYPE = 'UNIQUE'
                     GROUP BY tc.CONSTRAINT_NAME
-                    HAVING COUNT(*) = 1 AND MAX(UPPER(kcu.COLUMN_NAME)) = 'ROLL_NUMBER'
+                    HAVING COUNT(*) = 1 AND MAX(UPPER(kcu.COLUMN_NAME)) IN ('ROLL_NUMBER', 'COLLEGE_EMAIL')
                     """);
             for (Map<String, Object> row : rows) {
                 String constraintName = String.valueOf(row.get("CONSTRAINT_NAME"));
                 jdbcTemplate.execute("ALTER TABLE USER_ACCOUNTS DROP CONSTRAINT IF EXISTS \"" + constraintName + "\"");
+            }
+        } catch (Exception ignored) {
+        }
+
+        // Also drop any standalone H2 single-column unique indexes on ROLL_NUMBER or COLLEGE_EMAIL
+        try {
+            List<Map<String, Object>> idxRows = jdbcTemplate.queryForList("""
+                    SELECT i.INDEX_NAME
+                    FROM INFORMATION_SCHEMA.INDEXES i
+                    JOIN INFORMATION_SCHEMA.INDEX_COLUMNS ic
+                      ON i.INDEX_NAME = ic.INDEX_NAME
+                     AND i.TABLE_SCHEMA = ic.TABLE_SCHEMA
+                    WHERE UPPER(i.TABLE_NAME) = 'USER_ACCOUNTS'
+                      AND i.INDEX_TYPE_NAME LIKE '%UNIQUE%'
+                    GROUP BY i.INDEX_NAME
+                    HAVING COUNT(*) = 1 AND MAX(UPPER(ic.COLUMN_NAME)) IN ('ROLL_NUMBER', 'COLLEGE_EMAIL')
+                    """);
+            for (Map<String, Object> row : idxRows) {
+                String indexName = String.valueOf(row.get("INDEX_NAME"));
+                jdbcTemplate.execute("DROP INDEX IF EXISTS \"" + indexName + "\"");
             }
         } catch (Exception ignored) {
         }
@@ -246,7 +273,7 @@ public class DataInitializer implements CommandLineRunner {
         if (tokenRepo.findByTokenSerialIgnoreCaseAndActiveTrue("CR-HW-TOKEN-2026-001").isEmpty()) {
             AdminPhysicalToken token = new AdminPhysicalToken();
             token.setTokenSerial("CR-HW-TOKEN-2026-001");
-            token.setTokenPassHash(passwordEncoder.encode("SOVEREIGN-KEY-9942-X9A7"));
+            token.setTokenPassHash(adminTokenPasskeyHash);
             token.setAssignedAdminName("Sovereign Campus Admin");
             token.setAssignedAdminEmail("admin@campusresolve.edu");
             token.setHardwareLabel("YubiKey-5C NFC Hardware Pass #001");

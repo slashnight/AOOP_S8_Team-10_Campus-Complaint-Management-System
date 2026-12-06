@@ -213,6 +213,25 @@ class CampusResolveIntegrationTest {
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.user.role").value("TEACHER"))
                 .andExpect(jsonPath("$.user.name").value("Prof. Marcus"));
+
+        // Verify the SAME email can also register in the STUDENT portal without cross-role email collision
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Marcus Student",
+                                  "rollNumber": "STU-0003",
+                                  "branch": "Computer Science",
+                                  "department": "School of Computing",
+                                  "collegeEmail": "marcus.teacher@college.edu",
+                                  "phoneNumber": "9876500003",
+                                  "password": "StudentPass123",
+                                  "confirmPassword": "StudentPass123",
+                                  "role": "STUDENT"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mfaRequired").value(true));
     }
 
     @Test
@@ -351,7 +370,7 @@ class CampusResolveIntegrationTest {
                 .contains("Dr. Anita Rao")
                 .contains("sparking_switch.mp4");
 
-        // 3. Attempting to mark RESOLVED without notes or proof must be rejected (400)
+        // 3. Attempting to mark RESOLVED without notes or proof must be rejected (400 RESOLUTION_PROOF_REQUIRED)
         mockMvc.perform(patch("/api/complaints/" + ticketCode + "/status")
                         .header("Authorization", "Bearer " + staffJwt)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -361,7 +380,21 @@ class CampusResolveIntegrationTest {
                                   "resolutionNotes": "Replaced switchboard MCB"
                                 }
                                 """))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("RESOLUTION_PROOF_REQUIRED"));
+
+        // 3b. Verify Strategy Pattern technician assignment (workload & category strategies) + technician_id FK
+        mockMvc.perform(get("/api/complaints/strategies")
+                        .header("Authorization", "Bearer " + staffJwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.strategies[0]").value("category"))
+                .andExpect(jsonPath("$.strategies[1]").value("workload"));
+
+        mockMvc.perform(post("/api/complaints/" + ticketCode + "/assign?strategy=workload")
+                        .header("Authorization", "Bearer " + staffJwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.technicianId").isNumber())
+                .andExpect(jsonPath("$.status").value("ASSIGNED"));
 
         // 4. Upload completion proof photo/video and resolve with both notes + proof
         org.springframework.mock.web.MockMultipartFile proofFile =
@@ -390,6 +423,19 @@ class CampusResolveIntegrationTest {
                 .andExpect(jsonPath("$.resolutionNotes").value("Replaced faulty 32A MCB and verified zero arcing."))
                 .andExpect(jsonPath("$.resolutionProofJson").isNotEmpty());
 
+        // 4b. CO1 / CO3 / CO4: Closed (RESOLVED) complaint cannot be edited or rolled back (409 ILLEGAL_TICKET_STATE)
+        mockMvc.perform(patch("/api/complaints/" + ticketCode + "/status")
+                        .header("Authorization", "Bearer " + staffJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "status": "IN_PROGRESS"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("ILLEGAL_TICKET_STATE"))
+                .andExpect(jsonPath("$.details.currentState").value("RESOLVED"));
+
         // 5. Completed complaint remains visible on Complaint-Dashboard with sender info
         MvcResult staffQueueAfter = mockMvc.perform(get("/api/complaints?status=all")
                         .header("Authorization", "Bearer " + staffJwt))
@@ -400,7 +446,7 @@ class CampusResolveIntegrationTest {
                 .contains("RESOLVED")
                 .contains("Dr. Anita Rao");
 
-        // 6. Teacher's own dashboard receives RESOLVED status, management notes, and proof photo/video URL
+        // 6. Teacher's own dashboard receives RESOLVED status, management notes, proof URL, AND Observer notification
         MvcResult teacherTicketsAfter = mockMvc.perform(get("/api/complaints?mineOnly=true")
                         .header("Authorization", "Bearer " + teacherJwt))
                 .andExpect(status().isOk())
@@ -410,10 +456,58 @@ class CampusResolveIntegrationTest {
                 .contains("RESOLVED")
                 .contains("Replaced faulty 32A MCB and verified zero arcing.")
                 .contains("repaired_switchboard.jpg");
+
+        MvcResult observerNotifications = mockMvc.perform(get("/api/complaints/notifications")
+                        .header("Authorization", "Bearer " + teacherJwt))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(observerNotifications.getResponse().getContentAsString())
+                .contains(ticketCode)
+                .contains("Work Completed!");
+
+        // 7. Once reporter checks/acknowledges the resolved complaint, it is persisted as seen and never notifies again
+        mockMvc.perform(post("/api/complaints/" + ticketCode + "/acknowledge")
+                        .header("Authorization", "Bearer " + teacherJwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reporterNotificationSeen").value(true));
+
+        MvcResult notificationsAfterAck = mockMvc.perform(get("/api/complaints/notifications")
+                        .header("Authorization", "Bearer " + teacherJwt))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(notificationsAfterAck.getResponse().getContentAsString())
+                .doesNotContain(ticketCode);
+
+        mockMvc.perform(get("/api/complaints?mineOnly=true")
+                        .header("Authorization", "Bearer " + teacherJwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].reporterNotificationSeen").value(true));
+    }
+
+    @Test
+    void polymorphicUserHierarchySatisfiesLiskovSubstitutionPrinciple() {
+        List<com.campusresolve.domain.user.AbstractCampusUser> users = List.of(
+                new com.campusresolve.domain.user.StudentUser(1L, "Aarav", "22CS01", "a@c.edu", "CSE", "CS"),
+                new com.campusresolve.domain.user.TeacherUser(2L, "Prof. Rao", "FAC-1", "r@c.edu", "ECE", "EC"),
+                new com.campusresolve.domain.user.TechnicianUser(3L, "Dispatch", "STAFF-ENCRYPTED", "enc@local", "Ops", "Electrical"),
+                new com.campusresolve.domain.user.AdminUser(4L, "Sovereign", "CR-HW-001", "admin@c.edu", "Admin", "All")
+        );
+
+        for (com.campusresolve.domain.user.AbstractCampusUser u : users) {
+            assertThat(u.getDashboardRoute()).startsWith("/");
+            assertThat(u.getRoleDisplayName()).isNotBlank();
+        }
+        assertThat(users.get(0).canSelfRegister()).isTrue();
+        assertThat(users.get(2).canSelfRegister()).isFalse();
+        assertThat(users.get(2).canResolveComplaints()).isTrue();
+        assertThat(users.get(3).canViewAllCampusComplaints()).isTrue();
     }
 
     @Test
     void adminRequiresValidPhysicalTokenPass() throws Exception {
+        var seededToken = tokenRepo.findByTokenSerialIgnoreCaseAndActiveTrue("CR-HW-TOKEN-2026-001").orElseThrow();
+        assertThat(seededToken.getTokenPassHash()).startsWith("$2a$12$");
+
         mockMvc.perform(post("/api/auth/admin/token-login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -424,14 +518,24 @@ class CampusResolveIntegrationTest {
                                 """))
                 .andExpect(status().isUnauthorized());
 
+        com.campusresolve.entity.AdminPhysicalToken testToken = new com.campusresolve.entity.AdminPhysicalToken();
+        testToken.setTokenSerial("CR-TEST-TOKEN-999");
+        testToken.setTokenPassHash(passwordEncoder.encode("UnitTestAdminPasskey!99"));
+        testToken.setAssignedAdminName("Test Sovereign Admin");
+        testToken.setAssignedAdminEmail("test-admin@campusresolve.local");
+        testToken.setHardwareLabel("Test Hardware Key");
+        testToken.setActive(true);
+        tokenRepo.saveAndFlush(testToken);
+
+        String encryptedAdminEnvelope = cryptoService.encryptRsaOaepPayload(objectMapper.writeValueAsString(Map.of(
+                "tokenSerial", "CR-TEST-TOKEN-999",
+                "tokenPasskey", "UnitTestAdminPasskey!99",
+                "ts", System.currentTimeMillis()
+        )));
+
         MvcResult adminResult = mockMvc.perform(post("/api/auth/admin/token-login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "tokenSerial": "CR-HW-TOKEN-2026-001",
-                                  "tokenPasskey": "SOVEREIGN-KEY-9942-X9A7"
-                                }
-                                """))
+                        .content(objectMapper.writeValueAsString(Map.of("encryptedPayload", encryptedAdminEnvelope))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.user.role").value("ADMIN"))

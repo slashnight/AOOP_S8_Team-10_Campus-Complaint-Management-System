@@ -109,7 +109,7 @@ public class AuthController {
                     .body(Map.of("error", "This email is reserved and cannot be used for self-registration."));
         }
 
-        Optional<UserAccount> existingByEmail = userRepo.findByCollegeEmailIgnoreCase(normalizedEmail);
+        Optional<UserAccount> existingByEmail = userRepo.findByCollegeEmailIgnoreCaseAndRole(normalizedEmail, targetRole);
         Optional<UserAccount> existingByRoll = userRepo.findByRollNumberIgnoreCaseAndRole(normalizedRoll, targetRole);
 
         UserAccount user;
@@ -117,18 +117,18 @@ public class AuthController {
             UserAccount found = existingByEmail.get();
             if (found.isMfaEnabled()) {
                 return ResponseEntity.status(HttpStatus.CONFLICT)
-                        .body(Map.of("error", "This College Mail is already registered. Please switch to Login to sign in."));
+                        .body(Map.of("error", "This College Mail is already registered in the " + targetRole.name() + " portal. Please switch to Login to sign in."));
             }
             if (existingByRoll.isPresent() && !existingByRoll.get().getId().equals(found.getId())) {
                 return ResponseEntity.status(HttpStatus.CONFLICT)
-                        .body(Map.of("error", "An account with this Roll Number / ID already exists."));
+                        .body(Map.of("error", "An account with this Roll Number / ID already exists in the " + targetRole.name() + " portal."));
             }
             user = found;
         } else if (existingByRoll.isPresent()) {
             UserAccount found = existingByRoll.get();
             if (found.isMfaEnabled()) {
                 return ResponseEntity.status(HttpStatus.CONFLICT)
-                        .body(Map.of("error", "This Roll Number / ID is already registered. Please switch to Login to sign in."));
+                        .body(Map.of("error", "This Roll Number / ID is already registered in the " + targetRole.name() + " portal. Please switch to Login to sign in."));
             }
             user = found;
         } else {
@@ -188,7 +188,7 @@ public class AuthController {
         }
 
         String id = req.identifier().trim();
-        Optional<UserAccount> userOpt = userRepo.findByCollegeEmailIgnoreCase(id);
+        Optional<UserAccount> userOpt = userRepo.findByCollegeEmailIgnoreCaseAndRole(id, targetRole);
         if (userOpt.isEmpty()) {
             userOpt = userRepo.findByRollNumberIgnoreCaseAndRole(id, targetRole);
         }
@@ -198,14 +198,10 @@ public class AuthController {
 
         if (userOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "No registered account found for '" + id + "'. Please register first."));
+                    .body(Map.of("error", "No registered " + targetRole.name() + " account found for '" + id + "'. Please register first."));
         }
 
         UserAccount user = userOpt.get();
-        if (user.getRole() != targetRole) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("error", "This account is registered under the " + user.getRole().name() + " portal."));
-        }
 
         if (!passwordEncoder.matches(req.password(), user.getPasswordHash())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -367,12 +363,35 @@ public class AuthController {
 
     /**
      * Admin Portal Login via Physical Token Pass ONLY.
+     * Supports RSA-2048 OAEP encrypted transport envelopes and BCrypt-12 passkey verification.
      */
     @PostMapping("/admin/token-login")
     @Transactional
-    public ResponseEntity<?> loginAdminWithPhysicalToken(@Valid @RequestBody AdminTokenLoginRequest req) {
-        Optional<AdminPhysicalToken> tokenOpt = tokenRepo.findByTokenSerialIgnoreCaseAndActiveTrue(req.tokenSerial().trim());
-        if (tokenOpt.isEmpty() || !passwordEncoder.matches(req.tokenPasskey().trim(), tokenOpt.get().getTokenPassHash())) {
+    public ResponseEntity<?> loginAdminWithPhysicalToken(@RequestBody AdminTokenLoginRequest req) {
+        String tokenSerial;
+        String tokenPasskey;
+        if (req.encryptedPayload() != null && !req.encryptedPayload().isBlank()) {
+            try {
+                String json = cryptoService.decryptRsaOaepPayload(req.encryptedPayload().trim());
+                JsonNode node = objectMapper.readTree(json);
+                tokenSerial = node.path("tokenSerial").asText("");
+                tokenPasskey = node.path("tokenPasskey").asText("");
+            } catch (Exception e) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("error", "Invalid encrypted hardware token payload."));
+            }
+        } else {
+            tokenSerial = req.tokenSerial() != null ? req.tokenSerial() : "";
+            tokenPasskey = req.tokenPasskey() != null ? req.tokenPasskey() : "";
+        }
+
+        if (tokenSerial.isBlank() || tokenPasskey.isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Physical Token Serial and Hardware Passkey are required."));
+        }
+
+        Optional<AdminPhysicalToken> tokenOpt = tokenRepo.findByTokenSerialIgnoreCaseAndActiveTrue(tokenSerial.trim());
+        if (tokenOpt.isEmpty() || !passwordEncoder.matches(tokenPasskey.trim(), tokenOpt.get().getTokenPassHash())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Physical Token Pass rejected. Insert or provide a valid authorized hardware token."));
         }
@@ -381,7 +400,7 @@ public class AuthController {
         physicalToken.setLastUsedAt(Instant.now());
         tokenRepo.saveAndFlush(physicalToken);
 
-        UserAccount adminUser = userRepo.findByCollegeEmailIgnoreCase(physicalToken.getAssignedAdminEmail())
+        UserAccount adminUser = userRepo.findByCollegeEmailIgnoreCaseAndRole(physicalToken.getAssignedAdminEmail(), Role.ADMIN)
                 .orElseGet(() -> {
                     UserAccount u = new UserAccount();
                     u.setName(physicalToken.getAssignedAdminName());
@@ -390,7 +409,7 @@ public class AuthController {
                     u.setDepartment("Central Administration");
                     u.setBranch("All Campuses");
                     u.setRole(Role.ADMIN);
-                    u.setPasswordHash(passwordEncoder.encode(req.tokenPasskey()));
+                    u.setPasswordHash(passwordEncoder.encode(tokenPasskey));
                     u.setMfaEnabled(true);
                     return userRepo.saveAndFlush(u);
                 });
