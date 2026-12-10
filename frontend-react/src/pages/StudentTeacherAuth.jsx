@@ -11,6 +11,7 @@ export default function StudentTeacherAuth({ role }) {
   const [showQrOnLogin, setShowQrOnLogin] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [info, setInfo] = useState('');
 
   // Registration fields
@@ -38,6 +39,7 @@ export default function StudentTeacherAuth({ role }) {
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setFieldErrors({});
     setInfo('');
     if (regForm.password.length < 6) {
       setError('Password must be at least 6 characters long.');
@@ -69,6 +71,9 @@ export default function StudentTeacherAuth({ role }) {
       setInfo(res.message);
       setStep('mfa');
     } catch (err) {
+      if (err?.details && typeof err.details === 'object') {
+        setFieldErrors(err.details);
+      }
       setError(err.message || 'Registration failed. Please check your details and try again.');
     } finally {
       setLoading(false);
@@ -182,7 +187,7 @@ export default function StudentTeacherAuth({ role }) {
               <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-surface-container-low mb-6">
                 <button
                   type="button"
-                  onClick={() => { setMode('login'); setError(''); setInfo(''); }}
+                  onClick={() => { setMode('login'); setError(''); setFieldErrors({}); setInfo(''); }}
                   className={`py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${mode === 'login' ? 'bg-primary text-on-primary shadow' : 'text-on-surface-variant hover:text-on-surface'
                     }`}
                 >
@@ -190,7 +195,7 @@ export default function StudentTeacherAuth({ role }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setMode('register'); setError(''); setInfo(''); }}
+                  onClick={() => { setMode('register'); setError(''); setFieldErrors({}); setInfo(''); }}
                   className={`py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${mode === 'register' ? 'bg-primary text-on-primary shadow' : 'text-on-surface-variant hover:text-on-surface'
                     }`}
                 >
@@ -220,10 +225,21 @@ export default function StudentTeacherAuth({ role }) {
                         type="text"
                         required
                         value={regForm.rollNumber}
-                        onChange={(e) => setRegForm({ ...regForm, rollNumber: e.target.value })}
+                        onChange={(e) => {
+                          setRegForm({ ...regForm, rollNumber: e.target.value });
+                          if (fieldErrors.rollNumber) setFieldErrors((prev) => ({ ...prev, rollNumber: undefined }));
+                        }}
                         placeholder={isStudent ? '22CS1045' : 'FAC-312'}
-                        className="w-full bg-surface-container-high text-on-surface px-3.5 py-2.5 rounded-xl border border-outline-variant/40 focus:border-primary outline-none text-sm"
+                        className={`w-full bg-surface-container-high text-on-surface px-3.5 py-2.5 rounded-xl border outline-none text-sm ${
+                          fieldErrors.rollNumber ? 'border-error ring-1 ring-error/40' : 'border-outline-variant/40 focus:border-primary'
+                        }`}
                       />
+                      {fieldErrors.rollNumber && (
+                        <p className="mt-1 text-xs text-error flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px]">error</span>
+                          <span>{fieldErrors.rollNumber}</span>
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-xs text-on-surface-variant mb-1">Branch</label>
@@ -253,10 +269,21 @@ export default function StudentTeacherAuth({ role }) {
                         type="email"
                         required
                         value={regForm.collegeEmail}
-                        onChange={(e) => setRegForm({ ...regForm, collegeEmail: e.target.value })}
+                        onChange={(e) => {
+                          setRegForm({ ...regForm, collegeEmail: e.target.value });
+                          if (fieldErrors.collegeEmail) setFieldErrors((prev) => ({ ...prev, collegeEmail: undefined }));
+                        }}
                         placeholder={isStudent ? 'aarav@college.edu' : 'm.miller@college.edu'}
-                        className="w-full bg-surface-container-high text-on-surface px-3.5 py-2.5 rounded-xl border border-outline-variant/40 focus:border-primary outline-none text-sm"
+                        className={`w-full bg-surface-container-high text-on-surface px-3.5 py-2.5 rounded-xl border outline-none text-sm ${
+                          fieldErrors.collegeEmail ? 'border-error ring-1 ring-error/40' : 'border-outline-variant/40 focus:border-primary'
+                        }`}
                       />
+                      {fieldErrors.collegeEmail && (
+                        <p className="mt-1 text-xs text-error flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px]">error</span>
+                          <span>{fieldErrors.collegeEmail}</span>
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-xs text-on-surface-variant mb-1">Phone Number</label>
@@ -264,10 +291,21 @@ export default function StudentTeacherAuth({ role }) {
                         type="tel"
                         required
                         value={regForm.phoneNumber}
-                        onChange={(e) => setRegForm({ ...regForm, phoneNumber: e.target.value })}
+                        onChange={(e) => {
+                          setRegForm({ ...regForm, phoneNumber: e.target.value });
+                          if (fieldErrors.phoneNumber) setFieldErrors((prev) => ({ ...prev, phoneNumber: undefined }));
+                        }}
                         placeholder="+91 9876543210"
-                        className="w-full bg-surface-container-high text-on-surface px-3.5 py-2.5 rounded-xl border border-outline-variant/40 focus:border-primary outline-none text-sm"
+                        className={`w-full bg-surface-container-high text-on-surface px-3.5 py-2.5 rounded-xl border outline-none text-sm ${
+                          fieldErrors.phoneNumber ? 'border-error ring-1 ring-error/40' : 'border-outline-variant/40 focus:border-primary'
+                        }`}
                       />
+                      {fieldErrors.phoneNumber && (
+                        <p className="mt-1 text-xs text-error flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px]">error</span>
+                          <span>{fieldErrors.phoneNumber}</span>
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-xs text-on-surface-variant mb-1">Password</label>

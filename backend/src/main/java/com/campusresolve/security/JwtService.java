@@ -28,6 +28,10 @@ public class JwtService {
     }
 
     public String generateAccessToken(Long userId, String email, String role, String rollNumber) {
+        return generateAccessToken(userId, email, role, rollNumber, "");
+    }
+
+    public String generateAccessToken(Long userId, String email, String role, String rollNumber, String branch) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + jwtExpirationMs);
         return Jwts.builder()
@@ -36,6 +40,7 @@ public class JwtService {
                         "uid", userId,
                         "role", role,
                         "rollNumber", rollNumber != null ? rollNumber : "",
+                        "branch", branch != null ? branch : "",
                         "tokenType", "ACCESS"
                 ))
                 .issuedAt(now)

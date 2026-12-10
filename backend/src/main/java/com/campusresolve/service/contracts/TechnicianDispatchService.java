@@ -18,7 +18,7 @@ public interface TechnicianDispatchService {
             String assignedStaffName
     ) {}
 
-    List<ComplaintTicket> listCampusComplaints(String campusZone, String status, String priority, String category, String search);
+    List<ComplaintTicket> listCampusComplaints(AuthenticatedUser actor, String campusZone, String branch, String status, String priority, String category, String search);
     ComplaintTicket assignUsingStrategy(String ticketCode, String strategyKey);
     ComplaintTicket transitionStatus(String ticketCode, AuthenticatedUser actor, TransitionStatusCommand command);
     String exportComplaintsCsv();

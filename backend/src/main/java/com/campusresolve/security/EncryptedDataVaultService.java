@@ -2,6 +2,7 @@ package com.campusresolve.security;
 
 import com.campusresolve.entity.AdminPhysicalToken;
 import com.campusresolve.entity.ComplaintTicket;
+import com.campusresolve.entity.Role;
 import com.campusresolve.entity.UserAccount;
 import com.campusresolve.repository.AdminPhysicalTokenRepository;
 import com.campusresolve.repository.ComplaintTicketRepository;
@@ -66,10 +67,6 @@ public class EncryptedDataVaultService {
         }
     }
 
-    public Path getVaultFilePath() {
-        return vaultFilePath;
-    }
-
     /**
      * Encrypts all current Users, Tickets, and Admin Physical Tokens with AES-256-GCM
      * and writes ciphertext (`ENCv1:...`) atomically to `campusresolve-vault.enc`.
@@ -131,10 +128,10 @@ public class EncryptedDataVaultService {
                 for (ComplaintTicket ticket : snapshot.tickets()) {
                     ticket.setId(null);
                     if (ticket.getReporterEmail() != null) {
-                        com.campusresolve.entity.Role inferredRole =
+                        Role inferredRole =
                                 (ticket.getReporterRole() != null && ticket.getReporterRole().toUpperCase().contains("TEACHER"))
-                                        ? com.campusresolve.entity.Role.TEACHER
-                                        : com.campusresolve.entity.Role.STUDENT;
+                                        ? Role.TEACHER
+                                        : Role.STUDENT;
                         userRepo.findByCollegeEmailIgnoreCaseAndRole(ticket.getReporterEmail(), inferredRole)
                                 .ifPresent(owner -> ticket.setReporterId(owner.getId()));
                     }

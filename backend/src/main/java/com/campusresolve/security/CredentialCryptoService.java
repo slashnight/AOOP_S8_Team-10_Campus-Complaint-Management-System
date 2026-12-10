@@ -121,31 +121,74 @@ public class CredentialCryptoService {
         return Base64.getEncoder().encodeToString(rsaKeyPair.getPublic().getEncoded());
     }
 
+    public static final String HYB_PREFIX = "HYB1:";
+
     /**
-     * Encrypts plaintext JSON with the server RSA-2048 OAEP (SHA-256) public key (useful for tests/clients).
+     * Encrypts plaintext JSON with the server RSA-2048 OAEP (SHA-256) public key.
+     * Automatically upgrades payloads > 180 bytes to Hybrid RSA-2048 OAEP + AES-256-GCM (`HYB1:...`)
+     * so arbitrary-length provisioning payloads never hit the 190-byte RSA block limit.
      */
     public String encryptRsaOaepPayload(String jsonPayload) {
         try {
-            Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPPadding");
+            byte[] plainBytes = jsonPayload.getBytes(StandardCharsets.UTF_8);
             OAEPParameterSpec oaepParams = new OAEPParameterSpec(
                     "SHA-256", "MGF1", MGF1ParameterSpec.SHA256, PSource.PSpecified.DEFAULT);
-            cipher.init(Cipher.ENCRYPT_MODE, rsaKeyPair.getPublic(), oaepParams);
-            byte[] encrypted = cipher.doFinal(jsonPayload.getBytes(StandardCharsets.UTF_8));
-            return Base64.getEncoder().encodeToString(encrypted);
+
+            if (plainBytes.length <= 180) {
+                Cipher rsa = Cipher.getInstance("RSA/ECB/OAEPPadding");
+                rsa.init(Cipher.ENCRYPT_MODE, rsaKeyPair.getPublic(), oaepParams);
+                return Base64.getEncoder().encodeToString(rsa.doFinal(plainBytes));
+            }
+
+            byte[] ephemeralAesKey = new byte[32];
+            byte[] iv = new byte[GCM_IV_LENGTH];
+            secureRandom.nextBytes(ephemeralAesKey);
+            secureRandom.nextBytes(iv);
+
+            Cipher rsa = Cipher.getInstance("RSA/ECB/OAEPPadding");
+            rsa.init(Cipher.ENCRYPT_MODE, rsaKeyPair.getPublic(), oaepParams);
+            byte[] wrappedKey = rsa.doFinal(ephemeralAesKey);
+
+            Cipher gcm = Cipher.getInstance("AES/GCM/NoPadding");
+            gcm.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(ephemeralAesKey, "AES"), new GCMParameterSpec(GCM_TAG_BITS, iv));
+            byte[] gcmCiphertext = gcm.doFinal(plainBytes);
+
+            Base64.Encoder b64 = Base64.getEncoder();
+            return HYB_PREFIX + b64.encodeToString(wrappedKey) + "." + b64.encodeToString(iv) + "." + b64.encodeToString(gcmCiphertext);
         } catch (Exception e) {
             throw new IllegalArgumentException("Failed to encrypt RSA-OAEP payload", e);
         }
     }
 
     /**
-     * Decrypts browser Web Crypto RSA-OAEP (SHA-256) encrypted login payload.
+     * Decrypts browser Web Crypto RSA-OAEP (SHA-256) or Hybrid RSA-OAEP + AES-256-GCM (`HYB1:...`) payload.
      */
     public String decryptRsaOaepPayload(String base64Ciphertext) {
         try {
-            byte[] cipherBytes = Base64.getDecoder().decode(base64Ciphertext);
-            Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPPadding");
             OAEPParameterSpec oaepParams = new OAEPParameterSpec(
                     "SHA-256", "MGF1", MGF1ParameterSpec.SHA256, PSource.PSpecified.DEFAULT);
+
+            if (base64Ciphertext != null && base64Ciphertext.startsWith(HYB_PREFIX)) {
+                String[] parts = base64Ciphertext.substring(HYB_PREFIX.length()).split("\\.");
+                if (parts.length != 3) {
+                    throw new IllegalArgumentException("Malformed hybrid encrypted envelope");
+                }
+                Base64.Decoder b64 = Base64.getDecoder();
+                byte[] wrappedKey = b64.decode(parts[0]);
+                byte[] iv = b64.decode(parts[1]);
+                byte[] gcmCiphertext = b64.decode(parts[2]);
+
+                Cipher rsa = Cipher.getInstance("RSA/ECB/OAEPPadding");
+                rsa.init(Cipher.DECRYPT_MODE, rsaKeyPair.getPrivate(), oaepParams);
+                byte[] ephemeralAesKey = rsa.doFinal(wrappedKey);
+
+                Cipher gcm = Cipher.getInstance("AES/GCM/NoPadding");
+                gcm.init(Cipher.DECRYPT_MODE, new SecretKeySpec(ephemeralAesKey, "AES"), new GCMParameterSpec(GCM_TAG_BITS, iv));
+                return new String(gcm.doFinal(gcmCiphertext), StandardCharsets.UTF_8);
+            }
+
+            byte[] cipherBytes = Base64.getDecoder().decode(base64Ciphertext);
+            Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPPadding");
             cipher.init(Cipher.DECRYPT_MODE, rsaKeyPair.getPrivate(), oaepParams);
             byte[] plainBytes = cipher.doFinal(cipherBytes);
             return new String(plainBytes, StandardCharsets.UTF_8);
@@ -162,15 +205,6 @@ public class CredentialCryptoService {
         byte[] aBytes = sha256(a.trim().toLowerCase());
         byte[] bBytes = sha256(b.trim().toLowerCase());
         return MessageDigest.isEqual(aBytes, bBytes);
-    }
-
-    public String sha256Hex(String input) {
-        byte[] digest = sha256(input == null ? "" : input.trim().toLowerCase());
-        StringBuilder sb = new StringBuilder(digest.length * 2);
-        for (byte b : digest) {
-            sb.append(String.format("%02x", b));
-        }
-        return sb.toString();
     }
 
     private byte[] sha256(String value) {

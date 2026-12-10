@@ -39,7 +39,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     Long uid = uidNum != null ? uidNum.longValue() : null;
                     if (uid != null && role != null) {
                         AuthenticatedUser principal = new AuthenticatedUser(
-                                uid, email, role, claims.get("rollNumber", String.class));
+                                uid, email, role,
+                                claims.get("rollNumber", String.class),
+                                claims.get("branch", String.class));
                         UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                                 principal,
                                 null,
@@ -55,5 +57,5 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    public record AuthenticatedUser(Long userId, String email, String role, String rollNumber) {}
+    public record AuthenticatedUser(Long userId, String email, String role, String rollNumber, String branch) {}
 }

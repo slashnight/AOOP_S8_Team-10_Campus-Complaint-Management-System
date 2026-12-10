@@ -8,6 +8,13 @@
     "start": "node scripts/start-all.mjs",
     "frontend": "npm --prefix frontend-react run dev",
     "build": "npm --prefix frontend-react run build",
-    "backend": "cd backend && mvnw.cmd spring-boot:run"
+    "backend": "cd backend && mvnw.cmd spring-boot:run",
+    "vault:add-user": "node scripts/vault-add-user.mjs",
+    "vault:list-users": "node scripts/vault-list-users.mjs",
+    "vault:student-users": "node scripts/vault-list-users.mjs --role STUDENT",
+    "vault:teacher-users": "node scripts/vault-list-users.mjs --role TEACHER",
+    "vault:complaint-users": "node scripts/vault-list-users.mjs --role COMPLAINT_STAFF",
+    "vault:staff-users": "node scripts/vault-list-users.mjs --role COMPLAINT_STAFF",
+    "security:test": "cd backend && mvnw.cmd -Dtest=SecurityHardeningIntegrationTest test"
   }
 }

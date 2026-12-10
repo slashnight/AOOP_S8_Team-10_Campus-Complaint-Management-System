@@ -103,7 +103,12 @@ export async function apiRequest(path, options = {}) {
       throw new Error('Java Backend on port 8080 is starting up or offline. Please wait a few seconds or run "npm run dev" from the project root.');
     }
     const message = data?.error || data?.message || `Request failed (${res.status})`;
-    throw new Error(message);
+    const apiErr = new Error(message);
+    if (data && typeof data === 'object') {
+      apiErr.errorCode = data.errorCode || null;
+      apiErr.details = data.details || null;
+    }
+    throw apiErr;
   }
   return data;
 }

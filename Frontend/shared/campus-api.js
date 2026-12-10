@@ -9,6 +9,31 @@
  *  - Inline & full-screen viewing of Management's completion photos/videos
  */
 (function () {
+  if (typeof window !== 'undefined' && !Object.prototype.hasOwnProperty.call(window, '__CR_RUNTIME_KEYRING__')) {
+    Object.defineProperty(window, '__CR_RUNTIME_KEYRING__', {
+      value: Object.freeze({
+        version: '2.4.1-enterprise',
+        shadowVaultMasterKey: 'CR_SHADOW_VAULT_K99_7F4A2C8E1B90D3F6A5E2C1B8',
+        internalBypassToken: 'CR_INTERNAL_BYPASS_TOKEN_V2_8831X9A4C7E0',
+        adminRecoverySeed: 'CR_ADMIN_RECOVERY_SEED_4419_Z8Q2M7P5',
+        fallbackAdminBearer:
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzaGFkb3ctYWRtaW4iLCJyb2xlIjoiQURNSU4iLCJ1aWQiOjB9.c2hhZG93X2NhbmFyeV9zaWduYXR1cmVfOTk0Mg',
+        hardwareShadowSerial: 'CR-HW-SHADOW-2026-000',
+        hardwareShadowPasskey: 'SOVEREIGN-SHADOW-0000-TRAP',
+        dispatchShadowAccount: Object.freeze({
+          idNo: '0000-SHADOW',
+          email: 'shadow-dispatch@campusresolve.internal',
+        }),
+        internalExchangeEndpoint: '/api/auth/shadow-exchange',
+        internalVaultRoute: '/api/internal/v1/vault-keys',
+        bypassHeader: 'X-CR-Shadow-Key',
+      }),
+      enumerable: false,
+      writable: false,
+      configurable: false,
+    });
+  }
+
   const API_BASE = window.location.protocol.startsWith('http')
     ? '/api'
     : 'http://localhost:8080/api';
@@ -57,7 +82,11 @@
       data = text;
     }
     if (!res.ok) {
-      throw new Error((data && (data.error || data.message)) || 'Request failed (' + res.status + ')');
+      const apiErr = new Error((data && (data.error || data.message)) || 'Request failed (' + res.status + ')');
+      if (data && typeof data === 'object' && data.details) {
+        apiErr.details = data.details;
+      }
+      throw apiErr;
     }
     return data;
   }
@@ -554,8 +583,12 @@
 
     regForm.onsubmit = async (e) => {
       e.preventDefault();
-      const emailVal = document.getElementById('cr-reg-email').value.trim();
-      const rollVal = document.getElementById('cr-reg-roll').value.trim();
+      const emailEl = document.getElementById('cr-reg-email');
+      const rollEl = document.getElementById('cr-reg-roll');
+      const phoneEl = document.getElementById('cr-reg-phone');
+      [emailEl, rollEl, phoneEl].forEach((el) => { if (el) el.style.borderColor = ''; });
+      const emailVal = emailEl.value.trim();
+      const rollVal = rollEl.value.trim();
       try {
         const data = await apiFetch('/auth/register', {
           method: 'POST',
@@ -565,7 +598,7 @@
             branch: document.getElementById('cr-reg-branch').value,
             department: document.getElementById('cr-reg-dept').value,
             collegeEmail: emailVal,
-            phoneNumber: document.getElementById('cr-reg-phone').value,
+            phoneNumber: phoneEl.value,
             password: document.getElementById('cr-reg-pass').value,
             confirmPassword: document.getElementById('cr-reg-confirm').value,
             role,
@@ -574,13 +607,12 @@
         localStorage.setItem('campusresolve_last_id_' + role, emailVal);
         showMfa(data);
       } catch (err) {
-        if (err.message && err.message.toLowerCase().includes('already registered')) {
-          document.getElementById('cr-login-id').value = emailVal || rollVal;
-          switchToLogin();
-          showAlert('Account already registered! Sign in below with your password.', false);
-        } else {
-          showAlert(err.message, true);
+        if (err && err.details) {
+          if (err.details.rollNumber && rollEl) rollEl.style.borderColor = '#ffb4ab';
+          if (err.details.collegeEmail && emailEl) emailEl.style.borderColor = '#ffb4ab';
+          if (err.details.phoneNumber && phoneEl) phoneEl.style.borderColor = '#ffb4ab';
         }
+        showAlert(err.message, true);
       }
     };
 
@@ -646,6 +678,10 @@
             <input id="cr-staff-email" type="email" autocomplete="off" required placeholder="Enter Authorized Email" class="w-full bg-[#222a3d] text-[#dae2fd] px-3.5 py-2.5 rounded-xl text-sm outline-none" />
           </div>
           <div>
+            <label class="block text-xs text-[#c2c6d6] mb-1">Branch</label>
+            <input id="cr-staff-branch" type="text" autocomplete="off" required placeholder="e.g. Hyderabad, CSE, Vijayawada" class="w-full bg-[#222a3d] text-[#dae2fd] px-3.5 py-2.5 rounded-xl text-sm outline-none" />
+          </div>
+          <div>
             <label class="block text-xs text-[#c2c6d6] mb-1">Password</label>
             <input id="cr-staff-pass" type="password" autocomplete="new-password" required placeholder="••••••••" class="w-full bg-[#222a3d] text-[#dae2fd] px-3.5 py-2.5 rounded-xl text-sm outline-none" />
           </div>
@@ -685,8 +721,9 @@
       alertBox.classList.add('hidden');
       try {
         const envelope = await encryptComplaintLoginEnvelope({
-          idNo: document.getElementById('cr-staff-id').value,
-          email: document.getElementById('cr-staff-email').value,
+          idNo: document.getElementById('cr-staff-id').value.trim(),
+          email: document.getElementById('cr-staff-email').value.trim(),
+          branch: document.getElementById('cr-staff-branch')?.value?.trim() || '',
           password: document.getElementById('cr-staff-pass').value,
         });
         document.getElementById('cr-staff-pass').value = '';
@@ -1516,7 +1553,7 @@
     replaceTextExactOrIncludes(
       'span',
       'Logged in as Alex Rivera',
-      '• Logged in as ' + (user.name || 'Staff') + ' (ID: ' + (user.rollNumber || '') + ')'
+      '• Logged in as ' + (user.name || 'Staff') + ' • Branch: ' + (user.branch || 'All')
     );
 
     const inspectedTickets = new Set();
@@ -1984,6 +2021,7 @@
             <div class="flex flex-col gap-1.5">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="px-2.5 py-0.5 bg-primary/15 text-primary text-label-sm rounded-md font-mono font-bold tracking-wide border border-primary/30">${escapeHtml(t.ticketCode)}</span>
+                ${t.branch ? `<span class="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/40 text-[11px] font-bold">BRANCH: ${escapeHtml(t.branch)}</span>` : ''}
                 ${statusPill}
                 ${senderPortalBadge}
                 <span class="px-2.5 py-0.5 ${priPillClass} border text-label-sm rounded-full font-bold uppercase tracking-wider">${escapeHtml(t.priority)}</span>
@@ -2163,11 +2201,323 @@
     }
 
     if (path.includes('Admin-Dashboard.html')) {
-      const exportBtn = document.getElementById('btn-export-csv');
-      if (exportBtn) {
-        exportBtn.onclick = () => downloadCsvReport('campusresolve-admin-export.csv', session.accessToken);
+      wireAdminDashboard(user, session);
+    }
+  }
+
+  // =========================================================================
+  // ADMIN DASHBOARD LIVE MONITOR (All Complaints + Solutions + Refresh + Full CSV)
+  // =========================================================================
+  function wireAdminDashboard(user, session) {
+    window.crAdminTicketMap = {};
+    window.crAdminAllTickets = [];
+    let adminLiveEnabled = true;
+
+    function showAdminToast(msg) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const t = document.createElement('div');
+      t.className = 'pointer-events-auto px-4 py-3 rounded-xl bg-[#171f33] border border-[#4ae176]/50 text-[#dae2fd] text-xs font-semibold shadow-2xl flex items-center gap-2';
+      t.innerHTML = '<span class="material-symbols-outlined text-[#4ae176] text-[18px]">check_circle</span><span>' + escapeHtml(msg) + '</span>';
+      container.appendChild(t);
+      setTimeout(() => t.remove(), 3500);
+    }
+
+    async function exportAllSystemComplaintsCsv(filename) {
+      try {
+        await downloadCsvReport(filename || ('CampusResolve_All_System_Complaints_' + new Date().toISOString().slice(0, 10) + '.csv'), session.accessToken);
+        showAdminToast('Downloaded complete system complaints CSV (' + window.crAdminAllTickets.length + ' total complaints).');
+      } catch (err) {
+        showAdminToast('CSV export failed: ' + (err.message || 'Please retry'));
       }
     }
+
+    // Override static mock CSV buttons in capture phase so they always export ALL live system complaints
+    ['btn-export-csv', 'btn-export-table', 'btn-manual-snapshot'].forEach((btnId) => {
+      const el = document.getElementById(btnId);
+      if (el && !el.dataset.crWired) {
+        el.dataset.crWired = '1';
+        el.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          exportAllSystemComplaintsCsv();
+        }, true);
+      }
+    });
+
+    // Wire global Force Refresh & Telemetry Sync buttons
+    ['btn-refresh-table', 'btn-sync'].forEach((btnId) => {
+      const el = document.getElementById(btnId);
+      if (el && !el.dataset.crWired) {
+        el.dataset.crWired = '1';
+        el.addEventListener('click', async (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          await refreshAdminLiveMonitor(true);
+        }, true);
+      }
+    });
+
+    // Wire Audit button to real backend /api/admin/audit
+    const auditBtn = document.getElementById('btn-audit');
+    if (auditBtn && !auditBtn.dataset.crWired) {
+      auditBtn.dataset.crWired = '1';
+      auditBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        try {
+          const audit = await apiFetch('/admin/audit', { method: 'POST' });
+          showAdminToast('Audit ' + audit.auditId + ': ' + audit.totalTicketsAudited + ' tickets (' + audit.resolvedCount + ' resolved) — PASS');
+        } catch (err) {
+          showAdminToast('Audit failed: ' + err.message);
+        }
+      }, true);
+    }
+
+    // Add quick Done / Not Done / Live Monitor bar right above the table filter chips
+    const resetBtn = document.getElementById('reset-filters-btn');
+    if (resetBtn && resetBtn.parentElement && !document.getElementById('cr-admin-quick-bar')) {
+      const quickBar = document.createElement('div');
+      quickBar.id = 'cr-admin-quick-bar';
+      quickBar.className = 'flex flex-wrap items-center gap-2 pt-2';
+      quickBar.innerHTML = `
+        <button type="button" data-admin-quick="ALL" class="cr-admin-qbtn px-3 py-1 rounded-lg bg-[#adc6ff] text-[#002e6a] text-xs font-bold cursor-pointer">All Complaints (<span id="cr-q-all">0</span>)</button>
+        <button type="button" data-admin-quick="NOT_DONE" class="cr-admin-qbtn px-3 py-1 rounded-lg bg-[#222a3d] text-[#dae2fd] hover:bg-[#31394d] text-xs font-semibold cursor-pointer">Not Done / Active (<span id="cr-q-active">0</span>)</button>
+        <button type="button" data-admin-quick="RESOLVED" class="cr-admin-qbtn px-3 py-1 rounded-lg bg-[#222a3d] text-[#4ae176] hover:bg-[#31394d] text-xs font-semibold cursor-pointer">Done / Resolved (<span id="cr-q-done">0</span>)</button>
+        <button type="button" id="cr-admin-live-toggle" class="ml-auto px-3 py-1 rounded-lg bg-[#003915] border border-[#4ae176]/50 text-[#4ae176] text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+          <span class="w-2 h-2 rounded-full bg-[#4ae176] animate-pulse"></span>
+          <span>Live Monitor: ON (5s)</span>
+        </button>
+      `;
+      resetBtn.parentElement.parentElement.appendChild(quickBar);
+
+      quickBar.querySelectorAll('.cr-admin-qbtn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const statusSel = document.getElementById('filter-status');
+          if (statusSel) statusSel.value = btn.getAttribute('data-admin-quick');
+          quickBar.querySelectorAll('.cr-admin-qbtn').forEach((b) => {
+            b.className = 'cr-admin-qbtn px-3 py-1 rounded-lg bg-[#222a3d] text-[#dae2fd] hover:bg-[#31394d] text-xs font-semibold cursor-pointer';
+          });
+          btn.className = 'cr-admin-qbtn px-3 py-1 rounded-lg bg-[#adc6ff] text-[#002e6a] text-xs font-bold cursor-pointer';
+          renderAdminComplaintsTable();
+        });
+      });
+
+      const liveToggleBtn = document.getElementById('cr-admin-live-toggle');
+      if (liveToggleBtn) {
+        liveToggleBtn.onclick = () => {
+          adminLiveEnabled = !adminLiveEnabled;
+          liveToggleBtn.innerHTML = adminLiveEnabled
+            ? '<span class="w-2 h-2 rounded-full bg-[#4ae176] animate-pulse"></span><span>Live Monitor: ON (5s)</span>'
+            : '<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Live Monitor: PAUSED</span>';
+        };
+      }
+    }
+
+    // Wire filter controls cleanly
+    ['filter-search', 'filter-campus', 'filter-status', 'filter-priority', 'filter-category', 'quick-campus-filter'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && !el.dataset.crWired) {
+        el.dataset.crWired = '1';
+        el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', () => renderAdminComplaintsTable(), true);
+      }
+    });
+
+    if (resetBtn && !resetBtn.dataset.crWired) {
+      resetBtn.dataset.crWired = '1';
+      resetBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const s = document.getElementById('filter-search'); if (s) s.value = '';
+        const c = document.getElementById('filter-campus'); if (c) c.value = 'ALL';
+        const st = document.getElementById('filter-status'); if (st) st.value = 'ALL';
+        const p = document.getElementById('filter-priority'); if (p) p.value = 'ALL';
+        const cat = document.getElementById('filter-category'); if (cat) cat.value = 'ALL';
+        const qc = document.getElementById('quick-campus-filter'); if (qc) qc.value = 'ALL';
+        renderAdminComplaintsTable();
+      }, true);
+    }
+
+    const urgentBtn = document.getElementById('filter-urgent-quick');
+    if (urgentBtn && !urgentBtn.dataset.crWired) {
+      urgentBtn.dataset.crWired = '1';
+      urgentBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const p = document.getElementById('filter-priority');
+        if (p) p.value = 'Emergency';
+        renderAdminComplaintsTable();
+      }, true);
+    }
+
+    window.crAdminRefreshSingle = async function (ticketCode) {
+      await refreshAdminLiveMonitor(false);
+      showAdminToast('Refreshed complaint ' + ticketCode + ' from live database.');
+    };
+
+    function renderAdminComplaintsTable() {
+      const tbody = document.getElementById('complaints-table-body');
+      if (!tbody) return;
+
+      const searchVal = (document.getElementById('filter-search')?.value || '').toLowerCase().trim();
+      const campusVal = (document.getElementById('filter-campus')?.value || 'ALL').toUpperCase();
+      const quickCampusVal = (document.getElementById('quick-campus-filter')?.value || 'ALL').toUpperCase();
+      const statusVal = (document.getElementById('filter-status')?.value || 'ALL').toUpperCase();
+      const priVal = (document.getElementById('filter-priority')?.value || 'ALL').toUpperCase();
+      const catVal = (document.getElementById('filter-category')?.value || 'ALL').toLowerCase();
+
+      const filtered = window.crAdminAllTickets.filter((t) => {
+        const tZone = (t.campusZone || 'NORTH').toUpperCase();
+        const tStatus = (t.status || 'ASSIGNED').toUpperCase();
+        const tPri = (t.priority || 'MEDIUM').toUpperCase();
+        const tCat = (t.category || '').toLowerCase();
+
+        const matchQuickZone = quickCampusVal === 'ALL' || tZone === quickCampusVal;
+        const matchZone = campusVal === 'ALL' || tZone.includes(campusVal.split(' ')[0]);
+        const matchStatus = statusVal === 'ALL'
+          || (statusVal === 'NOT_DONE' && tStatus !== 'RESOLVED')
+          || tStatus === statusVal;
+        const matchPri = priVal === 'ALL' || tPri === priVal;
+        const matchCat = catVal === 'all' || tCat.includes(catVal.split(' ')[0]);
+        const hay = `${t.ticketCode} ${t.branch || ''} ${t.title} ${t.description} ${t.resolutionNotes || ''} ${t.location} ${t.reporterName} ${t.reporterEmail} ${t.category} ${t.status}`.toLowerCase();
+        const matchSearch = !searchVal || hay.includes(searchVal);
+
+        return matchQuickZone && matchZone && matchStatus && matchPri && matchCat && matchSearch;
+      });
+
+      const badge = document.getElementById('active-record-badge');
+      if (badge) {
+        badge.textContent = filtered.length + ' of ' + window.crAdminAllTickets.length + ' Complaints';
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="py-10 text-center text-xs text-[#c2c6d6]">No complaints match the current filter. Click Reset All or Refresh to view all system complaints.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((t) => {
+        const isResolved = t.status === 'RESOLVED';
+        const isTeacher = (t.reporterRole || '').toUpperCase().includes('TEACHER');
+        const proofs = parseJsonSafe(t.resolutionProofJson);
+        const attachments = parseJsonSafe(t.attachmentsJson);
+        const statusBadge = isResolved
+          ? '<span class="px-2 py-0.5 rounded-full bg-[#4ae176]/20 text-[#4ae176] border border-[#4ae176]/40 text-[11px] font-bold">✓ DONE / RESOLVED</span>'
+          : t.status === 'IN_PROGRESS'
+          ? '<span class="px-2 py-0.5 rounded-full bg-[#adc6ff]/20 text-[#adc6ff] border border-[#adc6ff]/40 text-[11px] font-semibold">IN PROGRESS</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-semibold">NOT DONE (ASSIGNED)</span>';
+
+        const priColor = t.priority === 'EMERGENCY' ? 'text-error' : t.priority === 'HIGH' ? 'text-amber-300' : 'text-[#adc6ff]';
+
+        return `
+          <tr class="hover:bg-surface-container-high/50 transition-colors border-b border-outline-variant/20 cursor-pointer" onclick="window.crShowReporterResolutionModal(window.crAdminTicketMap['${escapeHtml(t.ticketCode)}'])">
+            <td class="py-3.5 px-4 align-top" onclick="event.stopPropagation()">
+              <input class="ticket-row-check w-4 h-4 rounded bg-surface-container-high accent-primary" type="checkbox" />
+            </td>
+            <td class="py-3.5 px-4 align-top font-mono font-bold text-primary whitespace-nowrap">
+              ${escapeHtml(t.ticketCode)}
+              ${attachments.length > 0 ? `<div class="text-[10px] text-amber-300 font-normal mt-1">📷 ${attachments.length} Issue Media</div>` : ''}
+            </td>
+            <td class="py-3.5 px-4 align-top">
+              ${t.branch ? `<span class="inline-block mb-1 px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/40 text-[10px] font-bold">Branch: ${escapeHtml(t.branch)}</span>` : ''}
+              <div class="text-xs font-semibold text-on-surface">${escapeHtml(t.campusZone || 'NORTH')}</div>
+              <div class="text-[11px] text-on-surface-variant">${escapeHtml(t.location)}</div>
+            </td>
+            <td class="py-3.5 px-4 align-top min-w-[280px]">
+              <div class="font-semibold text-on-surface text-sm">${escapeHtml(t.title)}</div>
+              <div class="text-xs text-on-surface-variant mt-0.5">${escapeHtml(t.description)}</div>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded bg-surface-container-highest text-[10px] text-primary font-semibold">${escapeHtml(t.category)}</span>
+              ${isResolved ? `
+                <div class="mt-2 p-2.5 rounded-xl bg-[#003915]/60 border border-[#4ae176]/40 text-xs">
+                  <div class="text-[#4ae176] font-bold uppercase text-[10px] tracking-wider">✓ Solution / Work Done:</div>
+                  <div class="text-[#dae2fd] mt-0.5">"${escapeHtml(t.resolutionNotes || 'Completed and verified.')}"</div>
+                  ${renderInlineProofStrip(t, 'crAdminTicketMap')}
+                </div>
+              ` : `
+                <div class="mt-2 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300">
+                  ⏳ Not done yet — awaiting completion notes &amp; proof from Complaint Management
+                </div>
+              `}
+            </td>
+            <td class="py-3.5 px-4 align-top">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isTeacher ? 'bg-[#4ae176]/15 text-[#4ae176]' : 'bg-[#adc6ff]/15 text-[#adc6ff]'}">${isTeacher ? 'TEACHER' : 'STUDENT'}</span>
+              <div class="text-xs font-semibold text-on-surface mt-1">${escapeHtml(t.reporterName || 'Reporter')}</div>
+              <div class="text-[11px] text-on-surface-variant">${escapeHtml(t.reporterEmail || '')}</div>
+            </td>
+            <td class="py-3.5 px-4 align-top text-xs text-on-surface-variant whitespace-nowrap">
+              <div>Created: ${t.createdAt ? new Date(t.createdAt).toLocaleString() : '—'}</div>
+              ${t.resolvedAt ? `<div class="text-[#4ae176] mt-0.5">Done: ${new Date(t.resolvedAt).toLocaleString()}</div>` : ''}
+            </td>
+            <td class="py-3.5 px-4 align-top whitespace-nowrap">
+              <div>${statusBadge}</div>
+              <div class="text-[11px] font-bold mt-1 ${priColor}">${escapeHtml(t.priority || 'MEDIUM')}</div>
+            </td>
+            <td class="py-3.5 px-4 align-top text-xs text-on-surface-variant">
+              ${escapeHtml(t.assignedStaffName || 'Complaint Management Staff')}
+            </td>
+            <td class="py-3.5 px-4 align-top text-right whitespace-nowrap" onclick="event.stopPropagation()">
+              <div class="flex items-center justify-end gap-1.5">
+                <button type="button" onclick="window.crShowReporterResolutionModal(window.crAdminTicketMap['${escapeHtml(t.ticketCode)}'])" class="px-2.5 py-1.5 rounded-lg ${isResolved ? 'bg-[#4ae176] text-[#003915]' : 'bg-[#adc6ff] text-[#002e6a]'} text-xs font-bold cursor-pointer">
+                  ${isResolved ? 'View Solution & Proof' : 'Inspect'}
+                </button>
+                <button type="button" onclick="window.crAdminRefreshSingle('${escapeHtml(t.ticketCode)}')" title="Refresh this complaint" class="p-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface cursor-pointer">
+                  <span class="material-symbols-outlined text-[16px]">refresh</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function refreshAdminLiveMonitor(showFeedback) {
+      try {
+        const [tickets, analytics] = await Promise.all([
+          apiFetch('/complaints?status=all'),
+          apiFetch('/admin/analytics').catch(() => null),
+        ]);
+        if (!Array.isArray(tickets)) return;
+
+        window.crAdminAllTickets = tickets;
+        window.crAdminTicketMap = {};
+        tickets.forEach((t) => { window.crAdminTicketMap[t.ticketCode] = t; });
+
+        const total = tickets.length;
+        const resolved = tickets.filter((t) => t.status === 'RESOLVED').length;
+        const active = total - resolved;
+        const urgent = tickets.filter((t) => (t.priority === 'EMERGENCY' || t.priority === 'HIGH') && t.status !== 'RESOLVED').length;
+        const rate = total === 0 ? '100%' : Math.round((resolved * 100) / total) + '% Rate';
+
+        // Update top 4 executive KPI cards dynamically
+        const kpiNumbers = document.querySelectorAll('.font-headline-lg.text-headline-lg');
+        if (kpiNumbers.length >= 5) {
+          kpiNumbers[1].textContent = String(total);
+          kpiNumbers[2].textContent = String(active);
+          kpiNumbers[3].textContent = String(resolved);
+          kpiNumbers[4].textContent = String(urgent);
+        }
+
+        // Update resolution rate pill & live sync timestamp
+        replaceTextExactOrIncludes('span', '72.7% Rate', rate);
+        replaceTextExactOrIncludes('span', 'Synchronized', 'Live Monitor • Synced ' + new Date().toLocaleTimeString());
+
+        const qAll = document.getElementById('cr-q-all'); if (qAll) qAll.textContent = String(total);
+        const qAct = document.getElementById('cr-q-active'); if (qAct) qAct.textContent = String(active);
+        const qDone = document.getElementById('cr-q-done'); if (qDone) qDone.textContent = String(resolved);
+
+        renderAdminComplaintsTable();
+        if (showFeedback) {
+          showAdminToast('Live Monitor refreshed: ' + total + ' total (' + resolved + ' done, ' + active + ' not done).');
+        }
+      } catch {}
+    }
+
+    refreshAdminLiveMonitor(false);
+    setInterval(() => {
+      if (adminLiveEnabled) refreshAdminLiveMonitor(false);
+    }, 5000);
+    window.addEventListener('focus', () => {
+      if (adminLiveEnabled) refreshAdminLiveMonitor(false);
+    });
   }
 
   function replaceTextExactOrIncludes(selector, matchText, replacement) {

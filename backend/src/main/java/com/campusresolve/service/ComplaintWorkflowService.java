@@ -104,12 +104,14 @@ public class ComplaintWorkflowService implements ComplaintSubmissionService, Tec
             ticket.setReporterId(reporter.getId());
             ticket.setReporterName(reporter.getName());
             ticket.setReporterEmail(reporter.getCollegeEmail());
+            ticket.setBranch(reporter.getBranch() != null && !reporter.getBranch().isBlank() ? reporter.getBranch().trim() : "General");
             ticket.setReporterRole(reporter.getRole().name() + " • " + reporter.getDepartment() + " (" + reporter.getRollNumber() + ")");
             ticket.setReporterContact((reporter.getPhoneNumber() != null ? reporter.getPhoneNumber() : "") + " • " + reporter.getCollegeEmail());
         } else {
             ticket.setReporterId(auth.userId());
             ticket.setReporterName(auth.email());
             ticket.setReporterEmail(auth.email());
+            ticket.setBranch(auth.branch() != null && !auth.branch().isBlank() ? auth.branch().trim() : "General");
             ticket.setReporterRole(auth.role());
         }
 
@@ -152,11 +154,40 @@ public class ComplaintWorkflowService implements ComplaintSubmissionService, Tec
 
     @Override
     @Transactional(readOnly = true)
-    public List<ComplaintTicket> listCampusComplaints(String campusZone, String status, String priority, String category, String search) {
+    public List<ComplaintTicket> listCampusComplaints(
+            AuthenticatedUser actor, String campusZone, String branch,
+            String status, String priority, String category, String search) {
         List<ComplaintTicket> tickets = (campusZone != null && !campusZone.isBlank() && !"ALL".equalsIgnoreCase(campusZone))
                 ? ticketRepo.findByCampusZoneOrderByCreatedAtDesc(campusZone.toUpperCase(Locale.ROOT))
                 : ticketRepo.findAllByOrderByCreatedAtDesc();
+
+        // Strict Branch Isolation: Complaint Staff ONLY see their own branch's complaints; Admin sees ALL branches
+        if (actor != null && "COMPLAINT_STAFF".equals(actor.role())) {
+            String staffBranch = resolveStaffBranch(actor);
+            if (staffBranch != null && !staffBranch.isBlank()) {
+                tickets = tickets.stream()
+                        .filter(t -> t.getBranch() != null && t.getBranch().trim().equalsIgnoreCase(staffBranch.trim()))
+                        .toList();
+            }
+        } else if (branch != null && !branch.isBlank() && !"ALL".equalsIgnoreCase(branch)) {
+            String requestedBranch = branch.trim();
+            tickets = tickets.stream()
+                    .filter(t -> t.getBranch() != null && t.getBranch().trim().equalsIgnoreCase(requestedBranch))
+                    .toList();
+        }
+
         return applyFilters(tickets, status, priority, category, search);
+    }
+
+    private String resolveStaffBranch(AuthenticatedUser actor) {
+        if (actor.branch() != null && !actor.branch().isBlank()) {
+            return actor.branch().trim();
+        }
+        return userRepo.findById(actor.userId())
+                .map(UserAccount::getBranch)
+                .filter(b -> b != null && !b.isBlank())
+                .map(String::trim)
+                .orElse(null);
     }
 
     @Override
@@ -180,6 +211,15 @@ public class ComplaintWorkflowService implements ComplaintSubmissionService, Tec
     public ComplaintTicket transitionStatus(String ticketCode, AuthenticatedUser actor, TransitionStatusCommand cmd) {
         ComplaintTicket ticket = ticketRepo.findByTicketCode(ticketCode)
                 .orElseThrow(() -> new ResourceNotFoundException("Complaint ticket not found: " + ticketCode));
+
+        if (actor != null && "COMPLAINT_STAFF".equals(actor.role())) {
+            String staffBranch = resolveStaffBranch(actor);
+            if (staffBranch != null && ticket.getBranch() != null
+                    && !ticket.getBranch().trim().equalsIgnoreCase(staffBranch.trim())) {
+                throw new org.springframework.security.access.AccessDeniedException(
+                        "Access denied: complaint " + ticketCode + " belongs to branch '" + ticket.getBranch() + "', not '" + staffBranch + "'.");
+            }
+        }
 
         String previousStatus = ticket.getStatus();
         String targetStatus = cmd.status().trim().toUpperCase(Locale.ROOT);
@@ -212,7 +252,7 @@ public class ComplaintWorkflowService implements ComplaintSubmissionService, Tec
     public String exportComplaintsCsv() {
         List<ComplaintTicket> all = ticketRepo.findAllByOrderByCreatedAtDesc();
         StringBuilder sb = new StringBuilder();
-        sb.append("TicketCode,Title,Category,Priority,Status,CampusZone,Location,Reporter,AssignedTo,CreatedAt\n");
+        sb.append("TicketCode,Title,Category,Priority,Status,CampusZone,Branch,Location,ReporterName,ReporterRole,ReporterEmail,AssignedTo,Description,ResolutionNotes,CreatedAt,ResolvedAt\n");
         for (ComplaintTicket t : all) {
             sb.append(csv(t.getTicketCode())).append(',')
               .append(csv(t.getTitle())).append(',')
@@ -220,10 +260,16 @@ public class ComplaintWorkflowService implements ComplaintSubmissionService, Tec
               .append(csv(t.getPriority())).append(',')
               .append(csv(t.getStatus())).append(',')
               .append(csv(t.getCampusZone())).append(',')
+              .append(csv(t.getBranch())).append(',')
               .append(csv(t.getLocation())).append(',')
               .append(csv(t.getReporterName())).append(',')
+              .append(csv(t.getReporterRole())).append(',')
+              .append(csv(t.getReporterEmail())).append(',')
               .append(csv(t.getAssignedStaffName())).append(',')
-              .append(csv(t.getCreatedAt() != null ? t.getCreatedAt().toString() : ""))
+              .append(csv(t.getDescription())).append(',')
+              .append(csv(t.getResolutionNotes())).append(',')
+              .append(csv(t.getCreatedAt() != null ? t.getCreatedAt().toString() : "")).append(',')
+              .append(csv(t.getResolvedAt() != null ? t.getResolvedAt().toString() : ""))
               .append('\n');
         }
         return sb.toString();

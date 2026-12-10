@@ -84,6 +84,27 @@ npm run dev
 
 ---
 
+## Adding Encrypted Users & Branch Credentials Manually (`vault:add-user`)
+
+To add or update a **Complaint Management Staff** branch account, **Teacher**, or **Student** directly in the AES-encrypted database and `campusresolve-vault.enc` (works both while the server is running or stopped; **Admin credentials are strictly locked and cannot be created via this command**):
+
+```powershell
+npm run vault:add-user
+```
+
+Follow the interactive prompts — IDs/emails are encrypted with **AES-256-GCM** (`ENCv1:...`), passwords/passkeys are hashed with **salted BCrypt-12** (`$2a$12$...`), and zero plaintext secrets are written to source files.
+
+To inspect stored credentials in the encrypted database (without exposing passwords, MFA secrets, or Admin hardware tokens):
+
+```powershell
+npm run vault:list-users       # All non-Admin credentials
+npm run vault:student-users    # Students only
+npm run vault:teacher-users    # Teachers / Faculty only
+npm run vault:complaint-users  # Complaint Management Staff only (alias: vault:staff-users)
+```
+
+---
+
 ## Building & Running Automated Tests
 
 - **Frontend Production Build**:
@@ -95,4 +116,5 @@ npm run dev
   cd backend
   .\mvnw.cmd test
   ```
-  Verifies Student & Teacher registration + TOTP QR MFA + persistent re-login, RSA-2048 OAEP & AES-256-GCM encrypted Complaint Staff authentication, mandatory completion photo/video proof enforcement, sender proof propagation, and Admin physical token verification.
+  *(Or run the dedicated penetration & anti-reverse-engineering canary test suite directly from the root with `npm run security:test`.)*
+  Verifies Student & Teacher registration + TOTP QR MFA + persistent re-login, RSA-2048 OAEP & AES-256-GCM encrypted Complaint Staff authentication, mandatory completion photo/video proof enforcement, sender proof propagation, Admin physical token verification, Canary Honeytoken decoy key trap blocking, JWT forgery/tampering defense, brute-force rate-limit lockout, and malicious upload rejection.

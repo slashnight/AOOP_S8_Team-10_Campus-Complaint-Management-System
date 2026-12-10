@@ -31,7 +31,11 @@ APP_CRYPTO_MASTER_SECRET=replace_with_strong_vault_master_secret
 COMPLAINT_STAFF_ID_ENC=ENCv1:replace_with_aes256_gcm_ciphertext
 COMPLAINT_STAFF_EMAIL_ENC=ENCv1:replace_with_aes256_gcm_ciphertext
 COMPLAINT_STAFF_PASSWORD_HASH=$2a$12$replace_with_bcrypt_12_salted_password_hash
-COMPLAINT_STAFF_EMAIL_SHA256=replace_with_salted_sha256_email_digest
+COMPLAINT_STAFF_BRANCH=Hyderabad
+COMPLAINT_STAFF2_ID_ENC=ENCv1:replace_with_aes256_gcm_ciphertext_branch2
+COMPLAINT_STAFF2_EMAIL_ENC=ENCv1:replace_with_aes256_gcm_ciphertext_branch2
+COMPLAINT_STAFF2_PASSWORD_HASH=$2a$12$replace_with_bcrypt_12_salted_password_hash_branch2
+COMPLAINT_STAFF2_BRANCH=Vijayawada
 ADMIN_TOKEN_PASSKEY_HASH=$2a$12$replace_with_bcrypt_12_admin_token_passkey_hash
 
 # ----------------------------------------------------------------------------

@@ -38,6 +38,8 @@ public class ComplaintTicket {
 
     private String campusZone = "NORTH";
 
+    private String branch;
+
     @Convert(converter = AesGcmAttributeConverter.class)
     @Column(nullable = false, length = 4000)
     private String description;
@@ -150,6 +152,9 @@ public class ComplaintTicket {
 
     public String getCampusZone() { return campusZone; }
     public void setCampusZone(String campusZone) { this.campusZone = campusZone; }
+
+    public String getBranch() { return branch; }
+    public void setBranch(String branch) { this.branch = branch; }
 
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }

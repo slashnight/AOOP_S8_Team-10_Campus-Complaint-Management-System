@@ -6,15 +6,16 @@ import com.campusresolve.entity.Role;
 import com.campusresolve.entity.UserAccount;
 import com.campusresolve.repository.AdminPhysicalTokenRepository;
 import com.campusresolve.repository.UserAccountRepository;
+import com.campusresolve.security.CanaryDecoyRegistry;
 import com.campusresolve.security.CredentialCryptoService;
 import com.campusresolve.security.EncryptedDataVaultService;
 import com.campusresolve.security.JwtService;
+import com.campusresolve.service.CredentialUniquenessValidator;
 import com.campusresolve.service.TotpMfaService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -38,7 +39,7 @@ public class AuthController {
     private final CredentialCryptoService cryptoService;
     private final EncryptedDataVaultService vaultService;
     private final ObjectMapper objectMapper;
-    private final String reservedStaffEmailSha256;
+    private final CredentialUniquenessValidator uniquenessValidator;
 
     public AuthController(UserAccountRepository userRepo,
                           AdminPhysicalTokenRepository tokenRepo,
@@ -48,7 +49,7 @@ public class AuthController {
                           CredentialCryptoService cryptoService,
                           EncryptedDataVaultService vaultService,
                           ObjectMapper objectMapper,
-                          @Value("${app.complaint.staff.email-sha256:}") String reservedStaffEmailSha256) {
+                          CredentialUniquenessValidator uniquenessValidator) {
         this.userRepo = userRepo;
         this.tokenRepo = tokenRepo;
         this.passwordEncoder = passwordEncoder;
@@ -57,7 +58,7 @@ public class AuthController {
         this.cryptoService = cryptoService;
         this.vaultService = vaultService;
         this.objectMapper = objectMapper;
-        this.reservedStaffEmailSha256 = reservedStaffEmailSha256;
+        this.uniquenessValidator = uniquenessValidator;
     }
 
     /**
@@ -102,40 +103,13 @@ public class AuthController {
 
         String normalizedEmail = req.collegeEmail().trim().toLowerCase();
         String normalizedRoll = req.rollNumber().trim().toUpperCase();
+        String trimmedPhone = req.phoneNumber().trim();
 
-        if (reservedStaffEmailSha256 != null && !reservedStaffEmailSha256.isBlank()
-                && cryptoService.sha256Hex(normalizedEmail).equalsIgnoreCase(reservedStaffEmailSha256)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("error", "This email is reserved and cannot be used for self-registration."));
-        }
+        // Check decrypted database records across all non-Admin roles (STUDENT, TEACHER, COMPLAINT_STAFF)
+        // so no two people can share a Roll Number / ID, College Mail, or Phone Number
+        uniquenessValidator.validateForRole(targetRole, normalizedRoll, normalizedEmail, trimmedPhone, null);
 
-        Optional<UserAccount> existingByEmail = userRepo.findByCollegeEmailIgnoreCaseAndRole(normalizedEmail, targetRole);
-        Optional<UserAccount> existingByRoll = userRepo.findByRollNumberIgnoreCaseAndRole(normalizedRoll, targetRole);
-
-        UserAccount user;
-        if (existingByEmail.isPresent()) {
-            UserAccount found = existingByEmail.get();
-            if (found.isMfaEnabled()) {
-                return ResponseEntity.status(HttpStatus.CONFLICT)
-                        .body(Map.of("error", "This College Mail is already registered in the " + targetRole.name() + " portal. Please switch to Login to sign in."));
-            }
-            if (existingByRoll.isPresent() && !existingByRoll.get().getId().equals(found.getId())) {
-                return ResponseEntity.status(HttpStatus.CONFLICT)
-                        .body(Map.of("error", "An account with this Roll Number / ID already exists in the " + targetRole.name() + " portal."));
-            }
-            user = found;
-        } else if (existingByRoll.isPresent()) {
-            UserAccount found = existingByRoll.get();
-            if (found.isMfaEnabled()) {
-                return ResponseEntity.status(HttpStatus.CONFLICT)
-                        .body(Map.of("error", "This Roll Number / ID is already registered in the " + targetRole.name() + " portal. Please switch to Login to sign in."));
-            }
-            user = found;
-        } else {
-            user = new UserAccount();
-        }
-
-        // Always generate a fresh secret when registering an unverified account so a clean QR code is issued
+        UserAccount user = new UserAccount();
         String secret = totpService.generateSecret();
 
         user.setName(req.name().trim());
@@ -143,7 +117,7 @@ public class AuthController {
         user.setBranch(req.branch().trim());
         user.setDepartment(req.department().trim());
         user.setCollegeEmail(normalizedEmail);
-        user.setPhoneNumber(req.phoneNumber().trim());
+        user.setPhoneNumber(trimmedPhone);
         user.setPasswordHash(passwordEncoder.encode(req.password()));
         user.setRole(targetRole);
         user.setMfaSecret(secret);
@@ -280,11 +254,11 @@ public class AuthController {
         }
 
         String accessToken = jwtService.generateAccessToken(
-                user.getId(), user.getCollegeEmail(), user.getRole().name(), user.getRollNumber());
+                user.getId(), user.getCollegeEmail(), user.getRole().name(), user.getRollNumber(), user.getBranch());
 
         return ResponseEntity.ok(new AuthSuccessResponse(
                 accessToken,
-                toSummary(user),
+                UserSummary.fromEntity(user),
                 "MFA verified. Welcome to CampusResolve, " + user.getName() + "!"
         ));
     }
@@ -295,10 +269,12 @@ public class AuthController {
      * AES-256-GCM + BCrypt-12 encrypted credentials at rest in constant time.
      */
     @PostMapping("/complaint/login")
+    @Transactional
     public ResponseEntity<?> loginComplaintStaff(@RequestBody ComplaintStaffLoginRequest req) {
         String idNo;
         String email;
         String password;
+        String branch;
 
         if (req.encryptedPayload() != null && !req.encryptedPayload().isBlank()) {
             try {
@@ -314,6 +290,7 @@ public class AuthController {
                 idNo = node.path("idNo").asText("");
                 email = node.path("email").asText("");
                 password = node.path("password").asText("");
+                branch = node.path("branch").asText("");
             } catch (Exception e) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(Map.of("error", "Invalid encrypted credential payload."));
@@ -322,11 +299,22 @@ public class AuthController {
             idNo = req.idNo() != null ? req.idNo() : "";
             email = req.email() != null ? req.email() : "";
             password = req.password() != null ? req.password() : "";
+            branch = req.branch() != null ? req.branch() : "";
         }
 
         if (idNo.isBlank() || email.isBlank() || password.isBlank()) {
             return ResponseEntity.badRequest()
                     .body(Map.of("error", "ID No, Email, and Password are all required."));
+        }
+
+        if (CanaryDecoyRegistry.containsDecoySecret(idNo)
+                || CanaryDecoyRegistry.containsDecoySecret(email)
+                || CanaryDecoyRegistry.containsDecoySecret(password)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of(
+                            "errorCode", "HONEYTOKEN_INTRUSION_BLOCKED",
+                            "error", "Decoy canary credential detected. Reverse-engineering intrusion attempt blocked."
+                    ));
         }
 
         List<UserAccount> staffAccounts = userRepo.findByRole(Role.COMPLAINT_STAFF);
@@ -351,13 +339,33 @@ public class AuthController {
                     .body(Map.of("error", "Invalid Complaint Staff ID No, Email, or Password."));
         }
 
+        String assignedBranch = matchedStaff.getBranch() != null ? matchedStaff.getBranch().trim() : "";
+        boolean isGenericBranch = assignedBranch.isBlank()
+                || assignedBranch.equalsIgnoreCase("Campus Operations")
+                || assignedBranch.equalsIgnoreCase("Ops")
+                || assignedBranch.equalsIgnoreCase("General");
+
+        String activeBranch;
+        if (!branch.isBlank()) {
+            if (!isGenericBranch && !assignedBranch.equalsIgnoreCase(branch.trim())) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("error", "Invalid Branch for this Complaint Staff account. Please enter your assigned branch."));
+            }
+            activeBranch = !isGenericBranch ? assignedBranch : branch.trim();
+        } else {
+            activeBranch = !assignedBranch.isBlank() ? assignedBranch : "General";
+        }
+        matchedStaff.setBranch(activeBranch);
+        matchedStaff = userRepo.saveAndFlush(matchedStaff);
+        vaultService.syncToEncryptedFile();
+
         String accessToken = jwtService.generateAccessToken(
-                matchedStaff.getId(), "staff-" + matchedStaff.getId(), matchedStaff.getRole().name(), "STAFF-ENCRYPTED");
+                matchedStaff.getId(), "staff-" + matchedStaff.getId(), matchedStaff.getRole().name(), "STAFF-ENCRYPTED", activeBranch);
 
         return ResponseEntity.ok(new AuthSuccessResponse(
                 accessToken,
-                toSummary(matchedStaff),
-                "Technician / Complaint Staff authenticated."
+                UserSummary.fromEntity(matchedStaff),
+                "Technician / Complaint Staff authenticated for branch: " + activeBranch
         ));
     }
 
@@ -390,6 +398,15 @@ public class AuthController {
                     .body(Map.of("error", "Physical Token Serial and Hardware Passkey are required."));
         }
 
+        if (CanaryDecoyRegistry.containsDecoySecret(tokenSerial)
+                || CanaryDecoyRegistry.containsDecoySecret(tokenPasskey)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of(
+                            "errorCode", "HONEYTOKEN_INTRUSION_BLOCKED",
+                            "error", "Decoy canary hardware token detected. Reverse-engineering intrusion attempt blocked."
+                    ));
+        }
+
         Optional<AdminPhysicalToken> tokenOpt = tokenRepo.findByTokenSerialIgnoreCaseAndActiveTrue(tokenSerial.trim());
         if (tokenOpt.isEmpty() || !passwordEncoder.matches(tokenPasskey.trim(), tokenOpt.get().getTokenPassHash())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -420,23 +437,8 @@ public class AuthController {
 
         return ResponseEntity.ok(new AuthSuccessResponse(
                 accessToken,
-                toSummary(adminUser),
+                UserSummary.fromEntity(adminUser),
                 "Physical Token Pass verified (" + physicalToken.getHardwareLabel() + "). Sovereign Admin access granted."
         ));
-    }
-
-    private UserSummary toSummary(UserAccount u) {
-        boolean isStaff = u.getRole() == Role.COMPLAINT_STAFF;
-        return new UserSummary(
-                u.getId(),
-                u.getName(),
-                isStaff ? "STAFF-ENCRYPTED" : u.getRollNumber(),
-                u.getBranch(),
-                u.getDepartment(),
-                isStaff ? "encrypted@campusresolve.local" : u.getCollegeEmail(),
-                isStaff ? "ENCRYPTED" : u.getPhoneNumber(),
-                u.getRole().name(),
-                u.isMfaEnabled()
-        );
     }
 }

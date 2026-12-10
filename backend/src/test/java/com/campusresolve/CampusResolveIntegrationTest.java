@@ -9,6 +9,7 @@ import com.campusresolve.security.CredentialCryptoService;
 import com.campusresolve.service.TotpMfaService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -32,9 +33,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.url=jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1",
         "spring.datasource.password=",
         "app.vault.enabled=false",
-        "app.vault.migrate-legacy=false"
+        "app.uploads.dir=target/test-uploads"
 })
 class CampusResolveIntegrationTest {
+
+    @AfterAll
+    static void cleanupTestUploads() {
+        try {
+            java.nio.file.Path dir = java.nio.file.Paths.get("target/test-uploads").toAbsolutePath().normalize();
+            if (java.nio.file.Files.exists(dir)) {
+                try (var walk = java.nio.file.Files.walk(dir)) {
+                    walk.sorted(java.util.Comparator.reverseOrder())
+                            .forEach(p -> { try { java.nio.file.Files.deleteIfExists(p); } catch (Exception ignored) {} });
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -206,32 +221,108 @@ class CampusResolveIntegrationTest {
         String rawCode = totpService.generateCurrentCode(secret);
         String spacedCode = rawCode.substring(0, 3) + " " + rawCode.substring(3);
 
-        mockMvc.perform(post("/api/auth/mfa/verify")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("pendingToken", pendingToken, "code", spacedCode))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.user.role").value("TEACHER"))
-                .andExpect(jsonPath("$.user.name").value("Prof. Marcus"));
+        String teacherJwt = objectMapper.readTree(
+                mockMvc.perform(post("/api/auth/mfa/verify")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(Map.of("pendingToken", pendingToken, "code", spacedCode))))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                        .andExpect(jsonPath("$.user.role").value("TEACHER"))
+                        .andExpect(jsonPath("$.user.name").value("Prof. Marcus"))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString()
+        ).get("accessToken").asText();
 
-        // Verify the SAME email can also register in the STUDENT portal without cross-role email collision
+        // 1. Duplicate College Mail across roles (Teacher -> Student) MUST be rejected with specific field error
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "name": "Marcus Student",
-                                  "rollNumber": "STU-0003",
+                                  "name": "Duplicate Email User",
+                                  "rollNumber": "STU-UNIQUE-901",
                                   "branch": "Computer Science",
                                   "department": "School of Computing",
                                   "collegeEmail": "marcus.teacher@college.edu",
-                                  "phoneNumber": "9876500003",
+                                  "phoneNumber": "9111122222",
                                   "password": "StudentPass123",
                                   "confirmPassword": "StudentPass123",
                                   "role": "STUDENT"
                                 }
                                 """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.mfaRequired").value(true));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("CREDENTIAL_ALREADY_IN_USE"))
+                .andExpect(jsonPath("$.details.collegeEmail").value("College Mail 'marcus.teacher@college.edu' is already in use."));
+
+        // 2. Duplicate Roll Number / ID (including encrypted COMPLAINT_STAFF ID "0003" & Teacher "FAC-0003") MUST be rejected
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Duplicate Roll User",
+                                  "rollNumber": "0003",
+                                  "branch": "Hyderabad",
+                                  "department": "CSE",
+                                  "collegeEmail": "unique.roll.test@college.edu",
+                                  "phoneNumber": "9111133333",
+                                  "password": "StudentPass123",
+                                  "confirmPassword": "StudentPass123",
+                                  "role": "STUDENT"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("CREDENTIAL_ALREADY_IN_USE"))
+                .andExpect(jsonPath("$.details.rollNumber").value("Roll Number '0003' is already in use."));
+
+        // 3. Duplicate Phone Number (even with spaces/formatting) MUST be rejected with specific phone error
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Duplicate Phone User",
+                                  "rollNumber": "FAC-UNIQUE-902",
+                                  "branch": "ECE",
+                                  "department": "Electronics",
+                                  "collegeEmail": "unique.phone.test@college.edu",
+                                  "phoneNumber": "98765 00003",
+                                  "password": "TeacherPass123",
+                                  "confirmPassword": "TeacherPass123",
+                                  "role": "TEACHER"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("CREDENTIAL_ALREADY_IN_USE"))
+                .andExpect(jsonPath("$.details.phoneNumber").value("Phone Number '98765 00003' is already in use."));
+
+        // 4. Register a distinct second user, then verify Profile update rejects changing phone to an already-used phone
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Distinct Student",
+                                  "rollNumber": "STU-DIST-777",
+                                  "branch": "CSE",
+                                  "department": "Computing",
+                                  "collegeEmail": "distinct777@college.edu",
+                                  "phoneNumber": "9444455555",
+                                  "password": "StudentPass123",
+                                  "confirmPassword": "StudentPass123",
+                                  "role": "STUDENT"
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(put("/api/profile/me")
+                        .header("Authorization", "Bearer " + teacherJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "phoneNumber": "9444455555"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("CREDENTIAL_ALREADY_IN_USE"))
+                .andExpect(jsonPath("$.details.phoneNumber").value("Phone Number '9444455555' is already in use."));
     }
 
     @Test
@@ -307,19 +398,23 @@ class CampusResolveIntegrationTest {
                         ))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reporterName").value("Dr. Anita Rao"))
+                .andExpect(jsonPath("$.branch").value("ECE"))
                 .andExpect(jsonPath("$.attachmentsJson").isNotEmpty())
                 .andReturn();
 
         String ticketCode = objectMapper.readTree(createdComplaint.getResponse().getContentAsString())
                 .get("ticketCode").asText();
 
-        // 2. Verify seeded Complaint Staff vault record is encrypted at rest (AES-256-GCM + BCrypt-12)
+        // 2. Verify both seeded Complaint Staff vault records (Hyderabad & Vijayawada) are encrypted at rest (AES-256-GCM + BCrypt-12)
         List<UserAccount> staffRows = userRepo.findByRole(Role.COMPLAINT_STAFF);
-        assertThat(staffRows).hasSize(1);
-        UserAccount seededStaff = staffRows.get(0);
-        assertThat(seededStaff.getRollNumber()).startsWith("ENCv1:");
-        assertThat(seededStaff.getCollegeEmail()).startsWith("ENCv1:");
-        assertThat(seededStaff.getPasswordHash()).startsWith("$2a$12$");
+        assertThat(staffRows).hasSizeGreaterThanOrEqualTo(2);
+        for (UserAccount seededStaff : staffRows) {
+            assertThat(seededStaff.getRollNumber()).startsWith("ENCv1:");
+            assertThat(seededStaff.getCollegeEmail()).startsWith("ENCv1:");
+            assertThat(seededStaff.getPasswordHash()).startsWith("$2a$12$");
+        }
+        assertThat(staffRows).extracting(UserAccount::getBranch)
+                .contains("Hyderabad", "Vijayawada");
 
         // Verify /api/auth/public-key exposes RSA-2048 OAEP key and H2 console is blocked
         mockMvc.perform(get("/api/auth/public-key"))
@@ -327,11 +422,24 @@ class CampusResolveIntegrationTest {
                 .andExpect(jsonPath("$.publicKey").isNotEmpty())
                 .andExpect(jsonPath("$.algorithm").value("RSA-OAEP-256"));
 
-        // Add an isolated encrypted test staff fixture to verify RSA-OAEP encrypted login without storing production plaintext in test code
+        // Add two isolated branch-bound encrypted test staff fixtures ("Civil" & "ECE") to verify branch login binding & isolation
+        UserAccount civilStaff = new UserAccount();
+        civilStaff.setName("Test Civil Dispatch");
+        civilStaff.setRollNumber(cryptoService.encryptAtRest("TST-900"));
+        civilStaff.setBranch("Civil");
+        civilStaff.setDepartment("Dispatch");
+        civilStaff.setCollegeEmail(cryptoService.encryptAtRest("civil-test@campus.local"));
+        civilStaff.setPhoneNumber("ENCRYPTED");
+        civilStaff.setPasswordHash(passwordEncoder.encode("UnitTestSecret!41"));
+        civilStaff.setRole(Role.COMPLAINT_STAFF);
+        civilStaff.setMfaEnabled(true);
+        civilStaff.setActive(true);
+        userRepo.saveAndFlush(civilStaff);
+
         UserAccount testStaff = new UserAccount();
         testStaff.setName("Test Encrypted Dispatch");
         testStaff.setRollNumber(cryptoService.encryptAtRest("TST-901"));
-        testStaff.setBranch("Ops");
+        testStaff.setBranch("ECE");
         testStaff.setDepartment("Dispatch");
         testStaff.setCollegeEmail(cryptoService.encryptAtRest("dispatch-test@campus.local"));
         testStaff.setPhoneNumber("ENCRYPTED");
@@ -341,10 +449,62 @@ class CampusResolveIntegrationTest {
         testStaff.setActive(true);
         userRepo.saveAndFlush(testStaff);
 
+        // 2a. Branch binding check: "Civil" staff cannot log in by typing "ECE" in the Branch box (401 Unauthorized)
+        String mismatchedBranchEnvelope = cryptoService.encryptRsaOaepPayload(objectMapper.writeValueAsString(Map.of(
+                "idNo", "TST-900",
+                "email", "civil-test@campus.local",
+                "password", "UnitTestSecret!41",
+                "branch", "ECE",
+                "ts", System.currentTimeMillis()
+        )));
+        mockMvc.perform(post("/api/auth/complaint/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("encryptedPayload", mismatchedBranchEnvelope))))
+                .andExpect(status().isUnauthorized());
+
+        // 2b. Branch isolation check: Staff logged into "Civil" must NOT see or update an "ECE" complaint
+        String wrongBranchEnvelope = cryptoService.encryptRsaOaepPayload(objectMapper.writeValueAsString(Map.of(
+                "idNo", "TST-900",
+                "email", "civil-test@campus.local",
+                "password", "UnitTestSecret!41",
+                "branch", "Civil",
+                "ts", System.currentTimeMillis()
+        )));
+
+        MvcResult wrongBranchLogin = mockMvc.perform(post("/api/auth/complaint/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("encryptedPayload", wrongBranchEnvelope))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.branch").value("Civil"))
+                .andReturn();
+        String wrongBranchJwt = objectMapper.readTree(wrongBranchLogin.getResponse().getContentAsString())
+                .get("accessToken").asText();
+
+        assertThat(userRepo.findById(civilStaff.getId()).orElseThrow().getBranch()).isEqualTo("Civil");
+
+        MvcResult wrongBranchQueue = mockMvc.perform(get("/api/complaints?status=all")
+                        .header("Authorization", "Bearer " + wrongBranchJwt))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(wrongBranchQueue.getResponse().getContentAsString())
+                .doesNotContain(ticketCode);
+
+        mockMvc.perform(patch("/api/complaints/" + ticketCode + "/status")
+                        .header("Authorization", "Bearer " + wrongBranchJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "status": "IN_PROGRESS"
+                                }
+                                """))
+                .andExpect(status().isForbidden());
+
+        // 2c. Staff logged into the matching branch ("ECE") persists branch in DB and sees/manages the "ECE" complaint
         String encryptedEnvelope = cryptoService.encryptRsaOaepPayload(objectMapper.writeValueAsString(Map.of(
                 "idNo", "TST-901",
                 "email", "dispatch-test@campus.local",
                 "password", "UnitTestSecret!42",
+                "branch", "ECE",
                 "ts", System.currentTimeMillis()
         )));
 
@@ -354,9 +514,12 @@ class CampusResolveIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.user.role").value("COMPLAINT_STAFF"))
+                .andExpect(jsonPath("$.user.branch").value("ECE"))
                 .andExpect(jsonPath("$.user.rollNumber").value("STAFF-ENCRYPTED"))
                 .andExpect(jsonPath("$.user.collegeEmail").value("encrypted@campusresolve.local"))
                 .andReturn();
+
+        assertThat(userRepo.findById(testStaff.getId()).orElseThrow().getBranch()).isEqualTo("ECE");
 
         String staffJwt = objectMapper.readTree(staffLogin.getResponse().getContentAsString())
                 .get("accessToken").asText();
@@ -367,6 +530,7 @@ class CampusResolveIntegrationTest {
                 .andReturn();
         assertThat(staffQueueBefore.getResponse().getContentAsString())
                 .contains(ticketCode)
+                .contains("\"branch\":\"ECE\"")
                 .contains("Dr. Anita Rao")
                 .contains("sparking_switch.mp4");
 
@@ -551,6 +715,11 @@ class CampusResolveIntegrationTest {
                 .andReturn();
 
         assertThat(analytics.getResponse().getContentAsString()).contains("byZone");
+
+        // Admin sees complaints across all branches without branch restriction
+        mockMvc.perform(get("/api/complaints?status=all")
+                        .header("Authorization", "Bearer " + adminJwt))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -573,5 +742,106 @@ class CampusResolveIntegrationTest {
 
         String decryptedJson = cryptoService.decryptAtRest(rawDiskContent);
         assertThat(decryptedJson).contains("CR-HW-TOKEN-2026-001");
+    }
+
+    @Test
+    void adminCanProvisionEncryptedBranchStaffAndHardwareTokens() throws Exception {
+        // Unauthenticated requests to /api/admin/users must be rejected
+        mockMvc.perform(post("/api/admin/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isForbidden());
+
+        com.campusresolve.entity.AdminPhysicalToken bootstrapToken = new com.campusresolve.entity.AdminPhysicalToken();
+        bootstrapToken.setTokenSerial("CR-PROV-TOKEN-100");
+        bootstrapToken.setTokenPassHash(passwordEncoder.encode("ProvisionAdmin!100"));
+        bootstrapToken.setAssignedAdminName("Vault Provisioner Admin");
+        bootstrapToken.setAssignedAdminEmail("prov-admin@campusresolve.local");
+        bootstrapToken.setHardwareLabel("Provisioning Hardware Key");
+        bootstrapToken.setActive(true);
+        tokenRepo.saveAndFlush(bootstrapToken);
+
+        String adminLoginEnc = cryptoService.encryptRsaOaepPayload(objectMapper.writeValueAsString(Map.of(
+                "tokenSerial", "CR-PROV-TOKEN-100",
+                "tokenPasskey", "ProvisionAdmin!100"
+        )));
+        MvcResult adminLogin = mockMvc.perform(post("/api/auth/admin/token-login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("encryptedPayload", adminLoginEnc))))
+                .andExpect(status().isOk())
+                .andReturn();
+        String adminJwt = objectMapper.readTree(adminLogin.getResponse().getContentAsString())
+                .get("accessToken").asText();
+
+        // 1. Provision a new encrypted Complaint Staff account ("0099" / "Chennai") via RSA-2048 OAEP payload
+        String staffProvEnc = cryptoService.encryptRsaOaepPayload(objectMapper.writeValueAsString(Map.of(
+                "targetType", "COMPLAINT_STAFF",
+                "name", "Complaint Management Staff - Chennai",
+                "idOrSerial", "0099",
+                "email", "chennai-ops@campus.local",
+                "branch", "Chennai",
+                "secretOrPassword", "ChennaiVault!99"
+        )));
+
+        MvcResult staffProvRes = mockMvc.perform(post("/api/admin/users")
+                        .header("Authorization", "Bearer " + adminJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("encryptedPayload", staffProvEnc))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CREATED"))
+                .andExpect(jsonPath("$.targetType").value("COMPLAINT_STAFF"))
+                .andExpect(jsonPath("$.branch").value("Chennai"))
+                .andExpect(jsonPath("$.encryptedAtRest").value(true))
+                .andReturn();
+
+        Long newStaffId = objectMapper.readTree(staffProvRes.getResponse().getContentAsString()).get("id").asLong();
+        UserAccount storedStaff = userRepo.findById(newStaffId).orElseThrow();
+        assertThat(storedStaff.getRollNumber()).startsWith("ENCv1:").doesNotContain("0099");
+        assertThat(storedStaff.getCollegeEmail()).startsWith("ENCv1:").doesNotContain("chennai-ops@campus.local");
+        assertThat(storedStaff.getPasswordHash()).startsWith("$2a$12$");
+
+        // Verify newly provisioned Chennai staff can immediately log in via RSA-OAEP
+        String newStaffLoginEnc = cryptoService.encryptRsaOaepPayload(objectMapper.writeValueAsString(Map.of(
+                "idNo", "0099",
+                "email", "chennai-ops@campus.local",
+                "branch", "Chennai",
+                "password", "ChennaiVault!99",
+                "ts", System.currentTimeMillis()
+        )));
+        mockMvc.perform(post("/api/auth/complaint/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("encryptedPayload", newStaffLoginEnc))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.branch").value("Chennai"));
+
+        // 1b. Attempting to provision another staff/user with the same ID ("0099") or Email ("chennai-ops@campus.local") MUST be rejected (409)
+        mockMvc.perform(post("/api/admin/users")
+                        .header("Authorization", "Bearer " + adminJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("encryptedPayload", staffProvEnc))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("CREDENTIAL_ALREADY_IN_USE"))
+                .andExpect(jsonPath("$.details.rollNumber").value("Staff ID No '0099' is already in use."))
+                .andExpect(jsonPath("$.details.collegeEmail").value("Email 'chennai-ops@campus.local' is already in use."));
+
+        // 2. Attempting to create ADMIN or ADMIN_TOKEN credentials via /api/admin/users MUST be strictly forbidden (no backdoor)
+        for (String forbiddenType : List.of("ADMIN", "ADMIN_TOKEN")) {
+            String forbiddenEnc = cryptoService.encryptRsaOaepPayload(objectMapper.writeValueAsString(Map.of(
+                    "targetType", forbiddenType,
+                    "idOrSerial", "CR-BACKDOOR-999",
+                    "name", "Unauthorized Backdoor Admin",
+                    "email", "backdoor@campus.local",
+                    "secretOrPassword", "BackdoorAttempt!99"
+            )));
+            mockMvc.perform(post("/api/admin/users")
+                            .header("Authorization", "Bearer " + adminJwt)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of("encryptedPayload", forbiddenEnc))))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.errorCode").value("ACCESS_DENIED"));
+        }
+
+        userRepo.deleteById(newStaffId);
+        userRepo.flush();
     }
 }

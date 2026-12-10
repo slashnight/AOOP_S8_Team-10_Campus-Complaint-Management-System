@@ -1,9 +1,13 @@
 package com.campusresolve.dto;
 
+import com.campusresolve.entity.Role;
+import com.campusresolve.entity.UserAccount;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
-public class AuthDtos {
+public final class AuthDtos {
+
+    private AuthDtos() {}
 
     public record RegisterRequest(
             @NotBlank(message = "Name is required") String name,
@@ -32,7 +36,8 @@ public class AuthDtos {
             String encryptedPayload,
             String idNo,
             String email,
-            String password
+            String password,
+            String branch
     ) {}
 
     public record AdminTokenLoginRequest(
@@ -61,7 +66,22 @@ public class AuthDtos {
             String phoneNumber,
             String role,
             boolean mfaEnabled
-    ) {}
+    ) {
+        public static UserSummary fromEntity(UserAccount u) {
+            boolean isStaff = u.getRole() == Role.COMPLAINT_STAFF;
+            return new UserSummary(
+                    u.getId(),
+                    u.getName(),
+                    isStaff ? "STAFF-ENCRYPTED" : u.getRollNumber(),
+                    u.getBranch(),
+                    u.getDepartment(),
+                    isStaff ? "encrypted@campusresolve.local" : u.getCollegeEmail(),
+                    isStaff ? "ENCRYPTED" : u.getPhoneNumber(),
+                    u.getRole().name(),
+                    u.isMfaEnabled()
+            );
+        }
+    }
 
     public record AuthSuccessResponse(
             String accessToken,

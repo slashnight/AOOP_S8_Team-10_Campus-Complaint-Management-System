@@ -68,6 +68,7 @@ public class ComplaintController {
     public ResponseEntity<List<ComplaintTicket>> listComplaints(
             @AuthenticationPrincipal AuthenticatedUser auth,
             @RequestParam(required = false) String campusZone,
+            @RequestParam(required = false) String branch,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String priority,
             @RequestParam(required = false) String category,
@@ -77,7 +78,7 @@ public class ComplaintController {
         if (mineOnly || "STUDENT".equals(auth.role()) || "TEACHER".equals(auth.role())) {
             return ResponseEntity.ok(submissionService.listMyComplaints(auth, status, priority, category, search));
         }
-        return ResponseEntity.ok(dispatchService.listCampusComplaints(campusZone, status, priority, category, search));
+        return ResponseEntity.ok(dispatchService.listCampusComplaints(auth, campusZone, branch, status, priority, category, search));
     }
 
     @GetMapping("/notifications")

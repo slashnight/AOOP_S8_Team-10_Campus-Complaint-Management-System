@@ -28,6 +28,19 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of(409, "ILLEGAL_TICKET_STATE", ex.getMessage(), request.getRequestURI(), details));
     }
 
+    @ExceptionHandler(DuplicateCredentialException.class)
+    public ResponseEntity<ApiErrorResponse> handleDuplicateCredential(
+            DuplicateCredentialException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiErrorResponse.of(
+                        409,
+                        "CREDENTIAL_ALREADY_IN_USE",
+                        ex.getMessage(),
+                        request.getRequestURI(),
+                        ex.getFieldConflicts()
+                ));
+    }
+
     @ExceptionHandler(ResolutionProofMissingException.class)
     public ResponseEntity<ApiErrorResponse> handleMissingProof(
             ResolutionProofMissingException ex, HttpServletRequest request) {
