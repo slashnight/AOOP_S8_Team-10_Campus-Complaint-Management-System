@@ -248,6 +248,6 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
                 "{\"timestamp\":\"%s\",\"status\":%d,\"errorCode\":\"%s\",\"message\":\"%s\",\"error\":\"%s\",\"path\":\"%s\"}",
                 Instant.now().toString(), status, errorCode, message, message, safePath
         );
-        response.getWriter().write(json);
+        response.getWriter().write(org.owasp.encoder.Encode.forHtml(json));
     }
 }
