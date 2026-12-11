@@ -1,6 +1,6 @@
-# CampusResolve — Complete System Architecture
+# CampusResolve — Complete System Architecture & File Reference
 
-**CampusResolve** is a full-stack **Campus Complaint Management System** built with a **100% Java Spring Boot 3.4.5** backend, a **React 18 + Vite + Tailwind CSS** authentication gateway, and role-isolated operational dashboards (`Students`, `Teachers`, `Complaint Staff`, and `Admin`) bridged to live REST APIs.
+**CampusResolve** is a full-stack **Campus Complaint Management System** built on a **100% Java Spring Boot 3.4.5** layered domain backend, a **React 18 + Vite + Tailwind CSS** authentication gateway, role-dedicated operational HTML dashboards bridged to live REST APIs, a dual-layer **AES-256-GCM + H2 `CIPHER=AES`** encrypted persistence vault, strict **branch-isolated complaint routing**, and active **anti-reverse-engineering canary honeytoken defense**.
 
 ---
 
@@ -8,13 +8,14 @@
 
 ```mermaid
 flowchart TD
-    subgraph Client["Client Browser Layer (Port 5173 via Vite Proxy / Port 8080 Static)"]
+    subgraph Client["Client & CLI Layer"]
         direction TB
-        subgraph ReactGateway["React 18 + Vite Auth Gateway (frontend-react/)"]
+        subgraph ReactGateway["React 18 + Vite Auth Gateway (frontend-react/ - Port 5173)"]
             PH["PortalHome.jsx (/)"]
             STA["StudentTeacherAuth.jsx (/students, /teachers)"]
-            CL["ComplaintLogin.jsx (/complaint - RSA-2048 OAEP)"]
-            ATL["AdminTokenLogin.jsx (/admin - .token Pass)"]
+            CL["ComplaintLogin.jsx (/complaint - Branch + RSA-2048 OAEP)"]
+            ATL["AdminTokenLogin.jsx (/admin - Hardware .token Pass)"]
+            DK["decoyKeyring.js (__CR_RUNTIME_KEYRING__ Canary Bait)"]
         end
 
         subgraph RoleDashboards["Role-Dedicated HTML Dashboards & Profiles (Frontend/)"]
@@ -22,193 +23,201 @@ flowchart TD
             SP["Students/Profile.html"]
             TD["Teachers/Teachers-Dashboard.html"]
             TP["Teachers/Profile.html"]
-            CD["Complaint/Complaint-Dashboard.html"]
-            AD["Admin/Admin-Dashboard.html"]
+            CD["Complaint/Complaint-Dashboard.html (Branch Queue)"]
+            AD["Admin/Admin-Dashboard.html (All-Branches Live Monitor)"]
         end
 
-        Bridge["Frontend/shared/campus-api.js (Live REST Polling, Media Lightbox, Notifications & Proof Viewer)"]
+        Bridge["Frontend/shared/campus-api.js (REST Bridge, Filters, Lightbox, Proof & Ack Sync)"]
+        CLI["Vault & Dev CLI (scripts/start-all.mjs, vault-add-user.mjs, vault-list-users.mjs)"]
     end
 
     subgraph Backend["Java Spring Boot 3.4.5 Backend (backend/ - Port 8080)"]
         direction TB
-        subgraph Security["Spring Security 6 & Cryptography"]
-            SC["SecurityConfig (Stateless RBAC + BCrypt-12)"]
-            JAF["JwtAuthenticationFilter + JwtService (HMAC-SHA256)"]
-            CCS["CredentialCryptoService (RSA-2048 OAEP + AES-256-GCM)"]
-            TMS["TotpMfaService (RFC 6238 TOTP + ZXing QR)"]
+        subgraph Security["Security Shield, RBAC & Cryptography (security/)"]
+            SSF["SecurityShieldFilter + CanaryDecoyRegistry (Honeytokens, Headers, Rate Limit)"]
+            JAF["JwtAuthenticationFilter + JwtService (HMAC-SHA256 + Branch Claims)"]
+            SC["SecurityConfig (Stateless Spring Security 6 + BCrypt-12)"]
+            CCS["CredentialCryptoService (Hybrid RSA-2048 OAEP + AES-256-GCM)"]
+            EDV["EncryptedDataVaultService + AesGcmAttributeConverter"]
         end
 
-        subgraph Controllers["Spring MVC REST Controllers (/api/*)"]
+        subgraph Controllers["Thin REST Controllers (controller/)"]
             AC["AuthController (/api/auth/*)"]
             CC["ComplaintController (/api/complaints/*)"]
-            UC["UploadController (/api/uploads)"]
+            UC["UploadController (/api/uploads - Media Whitelist)"]
             PC["ProfileController (/api/profile/me)"]
             ADC["AdminController (/api/admin/*)"]
             HC["HealthController (/api/health)"]
         end
 
-        subgraph Services["Domain & Triage Services"]
-            CCSvc["ComplaintClassifierService (Gemini / OpenAI API via .env + Pure Java Fallback)"]
-            DI["DataInitializer (Encrypted Staff Vault & Admin Token Seeder)"]
+        subgraph Services["Application Services & Validators (service/)"]
+            CUV["CredentialUniquenessValidator (Encrypted-DB Global Non-Admin Uniqueness)"]
+            CWS["ComplaintWorkflowService (Branch Isolation + Atomic @Transactional)"]
+            CCSvc["ComplaintClassifierService (Gemini/OpenAI API + Local Java Triage)"]
+            AGS["AdminGovernanceServiceImpl (Analytics, Audit & Non-Admin Vault Provisioning)"]
+            PS["ProfileServiceImpl"]
+            TMS["TotpMfaService (RFC 6238 TOTP + ZXing QR)"]
+            VCLI["VaultUserCli (Headless Offline Vault Entry Point)"]
         end
 
-        subgraph Persistence["Spring Data JPA / Hibernate"]
+        subgraph Domain["AOOP Domain Engine (domain/)"]
+            State["State Pattern (Registered, Assigned, InProgress, Resolved)"]
+            Strat["Strategy Pattern (WorkloadBased, CategoryMatch, Router)"]
+            Obs["Observer Pattern (StudentNotification, VaultSync, AuditLog)"]
+            Users["LSP User Hierarchy (Student, Teacher, Technician, Admin)"]
+        end
+
+        subgraph Persistence["Spring Data JPA Repositories (repository/)"]
             UAR["UserAccountRepository"]
             CTR["ComplaintTicketRepository"]
             ATR["AdminPhysicalTokenRepository"]
         end
     end
 
-    subgraph Storage["Storage & External Integrations"]
-        Env[".env Configuration (API Keys, JWT & Vault Secrets)"]
-        DB[("H2 File DB (Default) / MySQL / PostgreSQL")]
-        Media[("Local Media Store (backend/uploads/)")]
+    subgraph Storage["Encrypted Storage & External Services"]
+        Env[".env (Git-Ignored Keys & Encrypted Staff Seeds)"]
+        H2[("backend/data/campusresolve_vault.mv.db (H2 CIPHER=AES;FILE_LOCK=FS)")]
+        VaultFile[("backend/data/campusresolve-vault.enc (AES-256-GCM Snapshot)")]
+        Uploads[("backend/uploads/ (Validated Image & Video Evidence)")]
         LLM["Optional Gemini / OpenAI REST API"]
     end
 
     PH --> STA & CL & ATL
-    STA -->|Verified JWT| SD & TD
+    STA -->|JWT + Role Session| SD & TD
     SD <--> SP
     TD <--> TP
-    CL -->|Verified JWT| CD
-    ATL -->|Verified JWT| AD
+    CL -->|Branch-Bound JWT| CD
+    ATL -->|Sovereign JWT| AD
     RoleDashboards <--> Bridge
 
-    ReactGateway -->|HTTP JSON / RSA-OAEP| JAF
-    Bridge -->|Bearer JWT + Multipart Media| JAF
-    JAF --> SC --> Controllers
+    ReactGateway & Bridge -->|HTTPS / HTTP + RSA-OAEP| SSF
+    CLI -->|Live Hybrid RSA-OAEP or Offline Direct JVM| SSF & VCLI
+    SSF --> JAF --> SC --> Controllers
 
-    AC --> CCS & TMS & UAR & ATR
-    CC --> CCSvc & CTR & UAR
-    UC --> Media
-    PC --> UAR
-    ADC --> CTR & UAR & ATR
-    DI --> UAR & ATR
+    AC --> CUV & CCS & TMS & UAR & ATR & EDV
+    CC --> CWS
+    CWS --> CCSvc & State & Strat & Obs & CTR & UAR & EDV
+    UC --> Uploads
+    PC --> PS --> CUV & UAR & EDV
+    ADC --> AGS --> CUV & CCS & CTR & UAR & ATR & EDV
+    VCLI --> AGS
 
-    CCSvc -.->|When AI_API_KEY set| LLM
+    CCSvc -.->|Optional AI_API_KEY| LLM
     Env --> Backend
-    UAR & CTR & ATR --> DB
+    UAR & CTR & ATR --> H2
+    EDV --> VaultFile
 ```
 
 ---
 
-## 2. Role-Based Authentication & Cryptographic Flows
+## 2. Authentication, Uniqueness, Branch Isolation & Security Flows
 
-CampusResolve enforces three distinct authentication mechanisms tailored to each campus role:
+### 2.1 Global Non-Admin Credential Uniqueness + TOTP QR MFA (`STUDENT` & `TEACHER`)
 
-### 2.1 Student & Teacher Registration + TOTP Authenticator QR MFA
-
-- Self-registration is **strictly restricted** to `STUDENT` and `TEACHER` accounts.
-- Collects `Name`, `Roll Number / Faculty ID`, `Branch`, `Department`, `College Mail`, `Phone Number`, and `Password` (hashed with **BCrypt cost 12**).
-- Generates a role-scoped `otpauth://` URI (`CampusResolve-Student` or `CampusResolve-Teacher`) and a **ZXing PNG QR Code** compatible with Google Authenticator and Microsoft Authenticator.
-- Persists user credentials permanently so returning users can sign in anytime using their `College Mail`, `Roll Number`, or `Phone Number`.
+- **Global Encrypted-Database Uniqueness**: Whenever a user registers on `/students` or `/teachers`, updates their profile phone number (`/api/profile/me`), or is provisioned via `npm run vault:add-user`, `CredentialUniquenessValidator` inspects all non-Admin accounts (`STUDENT`, `TEACHER`, and decrypted `ENCv1:...` `COMPLAINT_STAFF` records). If `Roll Number / ID`, `College Mail / Email`, or `Phone Number` matches any existing non-Admin user, `DuplicateCredentialException` aborts the transaction with `409 CREDENTIAL_ALREADY_IN_USE` and field-specific conflict details (`details.rollNumber`, `details.collegeEmail`, `details.phoneNumber`), highlighting the exact conflicting input box(es) in red on the UI.
+- **Role-Isolated TOTP Issuers & Sessions**: Students receive `CampusResolve-Student` QR codes (`campusresolve_session_STUDENT`); Teachers receive `CampusResolve-Teacher` QR codes (`campusresolve_session_TEACHER`).
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Student / Teacher
     participant UI as StudentTeacherAuth.jsx
+    participant Shield as SecurityShieldFilter
     participant Auth as AuthController
+    participant Uniq as CredentialUniquenessValidator
     participant TOTP as TotpMfaService
-    participant DB as UserAccountRepository
+    participant DB as Encrypted H2 + Vault
 
     User->>UI: Submit Registration (Name, Roll/ID, Branch, Dept, Email, Phone, Password)
-    UI->>Auth: POST /api/auth/register
-    Auth->>TOTP: generateSecret() + buildOtpAuthUri() + generateQrCodeDataUrl()
-    Auth->>DB: Save UserAccount (BCrypt-12 passwordHash, mfaSecret, mfaEnabled=false)
-    Auth-->>UI: pendingToken + QR Code Data URL
-    User->>User: Scan QR in Google / Microsoft Authenticator
-    User->>UI: Enter 6-digit TOTP Code
-    UI->>Auth: POST /api/auth/mfa/verify (pendingToken, code)
-    Auth->>TOTP: verifyCode() (+/-10 step drift tolerance)
-    Auth->>DB: Mark mfaEnabled=true
-    Auth-->>UI: JWT accessToken + UserSummary
-    UI->>UI: Redirect to Students-Dashboard.html or Teachers-Dashboard.html
+    UI->>Shield: POST /api/auth/register
+    Shield->>Auth: Passed URI/Canary checks
+    Auth->>Uniq: validateForRole(role, roll, email, phone, null)
+    Uniq->>DB: Read & decrypt non-Admin accounts in memory
+    alt Duplicate Roll/ID, College Mail, or Phone found
+        Uniq-->>UI: 409 CREDENTIAL_ALREADY_IN_USE + details{field: "... already in use."}
+        UI->>User: Highlight exact conflicting input field(s) in red
+    else All credentials unique
+        Auth->>TOTP: generateSecret() + buildOtpAuthUri() + generateQrCodeDataUrl()
+        Auth->>DB: Save UserAccount (BCrypt-12 passwordHash, AES-GCM mfaSecret) + sync vault
+        Auth-->>UI: pendingToken + QR Code Data URL
+        User->>UI: Scan QR in Authenticator & enter 6-digit code
+        UI->>Auth: POST /api/auth/mfa/verify
+        Auth->>DB: Set mfaEnabled=true + issue JWT with branch claim
+        Auth-->>UI: JWT accessToken + UserSummary
+    end
 ```
 
-### 2.2 Complaint Staff End-to-End Encrypted Login (Login-Only Vault)
+### 2.2 Branch-Bound Encrypted Complaint Staff Vault Login (`COMPLAINT_STAFF`)
 
-- Self-registration is **blocked (`403 Forbidden`)** for `COMPLAINT_STAFF`.
-- **Zero Plaintext Anywhere**:
-  1. **UI Layer**: No credential hints or identifying placeholders exist in `ComplaintLogin.jsx` or `campus-api.js`.
-  2. **Transport Layer (`RSA-2048 OAEP` with `SHA-256`)**: Browser fetches `/api/auth/public-key` and encrypts `{ idNo, email, password, ts }` via Web Crypto before sending `POST /api/auth/complaint/login`.
-  3. **Storage Layer (`AES-256-GCM` + `BCrypt-12`)**: Staff ID and Email are stored as `ENCv1:...` AES-256-GCM ciphertexts (key derived via `PBKDF2WithHmacSHA256`), and the password is stored as a salted BCrypt-12 hash.
-  4. **Session Masking**: Returned JWT claims and `UserSummary` mask the Staff ID (`STAFF-ENCRYPTED`) and Email (`encrypted@campusresolve.local`) so browser storage never exposes credentials.
+- **Login Only**: Self-registration for `COMPLAINT_STAFF` is rejected (`403 Forbidden`).
+- **Cryptographic Pipeline**:
+  1. Browser fetches `/api/auth/public-key` (`RSA-2048 SPKI`) and encrypts `{ idNo, email, branch, password, ts }` using Web Crypto `RSA-OAEP` (`SHA-256`).
+  2. `AuthController` decrypts the payload, rejects any Canary decoy values (`403 HONEYTOKEN_INTRUSION_BLOCKED`), verifies timestamp freshness (`<= 10 min`), decrypts `ENCv1:...` Staff ID & Email in memory, compares in constant time (`MessageDigest.isEqual`), verifies the BCrypt-12 password hash, and validates that the requested `branch` matches the account's assigned branch (e.g. `Hyderabad` vs `Vijayawada`).
+  3. Issues a branch-scoped JWT (`role=COMPLAINT_STAFF`, `branch=<AssignedBranch>`) while masking `rollNumber` (`STAFF-ENCRYPTED`) and `collegeEmail` (`encrypted@campusresolve.local`) in client responses.
+
+### 2.3 Anti-Reverse-Engineering Canary Honeytoken & Intrusion Shield
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    actor Staff as Complaint Staff
-    participant UI as ComplaintLogin.jsx
-    participant Auth as AuthController
-    participant Crypto as CredentialCryptoService
-    participant DB as UserAccountRepository
+flowchart LR
+    Scraper["Reverse-Engineering Tool / Attacker"] -->|Extracts __CR_RUNTIME_KEYRING__ from JS bundle| TrapReq["Sends Fake Bearer / X-CR-Shadow-Key / Decoy Serial / /.env"]
+    TrapReq --> Filter["SecurityShieldFilter + CanaryDecoyRegistry"]
+    Filter -->|Logs SECURITY-CANARY-ALERT| Block["HTTP 403 HONEYTOKEN_INTRUSION_BLOCKED"]
 
-    Staff->>UI: Enter ID No, Email, Password
-    UI->>Auth: GET /api/auth/public-key
-    Auth-->>UI: RSA-2048 SPKI Public Key (Base64)
-    UI->>UI: Web Crypto RSA-OAEP (SHA-256) encrypt {idNo, email, password, ts}
-    UI->>Auth: POST /api/auth/complaint/login {encryptedPayload}
-    Auth->>Crypto: decryptRsaOaepPayload() + verify timestamp freshness
-    Auth->>DB: findByRole(COMPLAINT_STAFF)
-    Auth->>Crypto: decryptAtRest(ENCv1:...) + constantTimeEqualsIgnoreCase()
-    Auth->>Auth: BCrypt-12 passwordEncoder.matches()
-    Auth-->>UI: JWT accessToken + Masked UserSummary (STAFF-ENCRYPTED)
-    UI->>UI: Redirect to /Complaint/Complaint-Dashboard.html
+    Brute["Credential-Stuffing Bot"] -->|>=8 Failed Logins| Filter
+    Filter -->|Per-IP Sliding Window| Lock["HTTP 429 RATE_LIMIT_LOCKED"]
+
+    Normal["Legitimate Browser / Vault CLI"] -->|Never touches decoy keys| Filter
+    Filter -->|Adds CSP, nosniff, no-store| App["Normal Application Controllers"]
 ```
-
-### 2.3 Admin Sovereign Physical Token Pass
-
-- Requires uploading a `.token` hardware pass file or entering a valid `tokenSerial` + `tokenPasskey` (`POST /api/auth/admin/token-login`).
-- Verified against BCrypt-12 hashed `AdminPhysicalToken` records, recording `lastUsedAt` audit timestamps before unlocking `Admin-Dashboard.html`.
 
 ---
 
-## 3. End-to-End Complaint Lifecycle & Mandatory Proof Workflow
+## 3. Branch-Isolated Complaint Lifecycle & Mandatory Proof Workflow
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Reporter as Student / Teacher
+    actor Reporter as Student / Teacher (Branch: Hyderabad)
     participant RepUI as Student / Teacher Dashboard
-    participant API as Spring Boot API (/api/uploads & /api/complaints)
-    participant StaffUI as Complaint-Dashboard.html
-    actor Staff as Complaint Management Staff
+    participant API as ComplaintWorkflowService
+    participant HydStaff as Hyderabad Complaint Staff
+    participant VijStaff as Vijayawada Complaint Staff
+    participant AdminUI as Admin Live Monitor (All Branches)
 
-    Reporter->>RepUI: Fill complaint + attach issue photos/videos
-    RepUI->>API: POST /api/uploads (multipart files)
-    API-->>RepUI: Uploaded media URLs (/uploads/*)
-    RepUI->>API: POST /api/complaints (title, location, desc, attachmentsJson)
-    API->>API: AI Triage (Category, Priority, SLA, Diagnostic Steps)
-    API-->>RepUI: Created Ticket (TICK-XXXX, status=ASSIGNED)
+    Reporter->>RepUI: Upload issue photo/video + submit complaint
+    RepUI->>API: POST /api/uploads -> POST /api/complaints
+    API->>API: Stamp ticket.branch = reporter.branch ("Hyderabad") + AI Triage + Strategy Assign
+    API-->>RepUI: Ticket TICK-XXXX (status=ASSIGNED, branch=Hyderabad)
 
-    StaffUI->>API: Live Poll GET /api/complaints?status=all
-    API-->>StaffUI: Render card with STUDENT/TEACHER badge, sender info & media count
+    VijStaff->>API: GET /api/complaints?status=all (JWT branch=Vijayawada)
+    API-->>VijStaff: Filtered out (0 Hyderabad tickets visible; PATCH returns 403)
 
-    Staff->>StaffUI: Click complaint card -> Opens #detail-modal first
-    StaffUI->>Staff: Display reporter's submitted photos & playable video
-    Staff->>StaffUI: Click "Resolve & Note" -> Opens #resolution-modal
-    Note over Staff,StaffUI: "Complete & Close Ticket" stays disabled until BOTH<br/>diagnostic notes AND >=1 proof photo/video are added
-    Staff->>StaffUI: Enter work summary + pick completion photo/video
-    StaffUI->>API: POST /api/uploads (completion proof media)
-    StaffUI->>API: PATCH /api/complaints/{ticketCode}/status (RESOLVED + notes + proofJson)
-    API-->>StaffUI: Ticket updated (RESOLVED) — stays visible on Complaint-Dashboard
+    HydStaff->>API: GET /api/complaints?status=all (JWT branch=Hyderabad)
+    API-->>HydStaff: Returns TICK-XXXX with BRANCH: Hyderabad badge & media
+    HydStaff->>API: Inspect media -> upload completion proof -> PATCH /status (RESOLVED + notes + proofJson)
+    API->>API: ResolutionRecord invariant check + State transition + Observer publish
 
-    RepUI->>API: Live Poll GET /api/complaints?mineOnly=true
-    API-->>RepUI: Ticket RESOLVED + resolutionNotes + resolutionProofJson
-    RepUI->>Reporter: Show Work Completed Banner + Toast + Bell Badge + Playable Proof Media
+    AdminUI->>API: 5s Live Poll GET /api/complaints?status=all (JWT role=ADMIN)
+    API-->>AdminUI: Returns ALL branches (Hyderabad + Vijayawada + solutions + proof media)
+
+    RepUI->>API: Poll GET /api/complaints?mineOnly=true
+    API-->>RepUI: RESOLVED + notes + playable proof (reporterNotificationSeen=false)
+    Reporter->>RepUI: View proof / Click "Mark all as read"
+    RepUI->>API: POST /api/complaints/{code}/acknowledge
+    API-->>RepUI: reporterNotificationSeen=true (persisted permanently)
 ```
 
-### Ticket State Machine
+### Ticket State Machine (`TicketState`)
 
 ```mermaid
 stateDiagram-v2
-    [*] --> ASSIGNED: Student / Teacher submits complaint (+ optional media)
-    ASSIGNED --> IN_PROGRESS: Staff clicks "Start Progress"
-    IN_PROGRESS --> ASSIGNED: Staff clicks "Pause"
-    ASSIGNED --> RESOLVED: Staff inspects media + submits mandatory notes & proof media
-    IN_PROGRESS --> RESOLVED: Staff inspects media + submits mandatory notes & proof media
-    RESOLVED --> [*]: Retained on Staff Board + Notifies Sender with Proof Media
+    [*] --> REGISTERED: Ticket instantiated
+    REGISTERED --> ASSIGNED: Auto-routed via Workload / Category Strategy
+    ASSIGNED --> IN_PROGRESS: Branch Staff starts work
+    IN_PROGRESS --> ASSIGNED: Branch Staff pauses / reassigns
+    ASSIGNED --> RESOLVED: Verified ResolutionRecord (Notes + Photo/Video Proof)
+    IN_PROGRESS --> RESOLVED: Verified ResolutionRecord (Notes + Photo/Video Proof)
+    RESOLVED --> RESOLVED: Any edit/rollback throws 409 ILLEGAL_TICKET_STATE
 ```
 
 ---
@@ -217,18 +226,20 @@ stateDiagram-v2
 
 ```mermaid
 erDiagram
-    USER_ACCOUNTS ||--o{ COMPLAINT_TICKETS : "submits (reporterId)"
+    USER_ACCOUNTS ||--o{ COMPLAINT_TICKETS : "submits (reporter_id)"
+    USER_ACCOUNTS ||--o{ COMPLAINT_TICKETS : "assigned to (technician_id FK)"
+
     USER_ACCOUNTS {
         BIGINT id PK
         VARCHAR name
-        VARCHAR roll_number "Composite Unique with role (AES-256-GCM for Staff)"
-        VARCHAR branch
+        VARCHAR roll_number "Unique across non-Admin (ENCv1 AES-256-GCM for Staff)"
+        VARCHAR branch "Assigned Campus Branch (e.g. Hyderabad, Vijayawada)"
         VARCHAR department
-        VARCHAR college_email "Unique (AES-256-GCM for Staff)"
-        VARCHAR phone_number
+        VARCHAR college_email "Unique across non-Admin (ENCv1 AES-256-GCM for Staff)"
+        VARCHAR phone_number "Unique across non-Admin"
         VARCHAR password_hash "BCrypt-12 Salted Hash"
         VARCHAR role "STUDENT | TEACHER | COMPLAINT_STAFF | ADMIN"
-        VARCHAR mfa_secret "Base32 RFC 6238 Secret"
+        VARCHAR mfa_secret "ENCv1 AES-256-GCM Encrypted Base32 TOTP Secret"
         BOOLEAN mfa_enabled
         BOOLEAN active
         TIMESTAMP created_at
@@ -236,34 +247,38 @@ erDiagram
 
     COMPLAINT_TICKETS {
         BIGINT id PK
-        VARCHAR ticket_code "Unique (e.g. TICK-8412)"
+        VARCHAR ticket_code "Unique (e.g. TICK-8741)"
         VARCHAR title
         VARCHAR location
         VARCHAR campus_zone "NORTH | SOUTH | EAST | DOWNTOWN"
-        VARCHAR description
-        VARCHAR category "Electrical | Plumbing | IT & AV | HVAC | Infrastructure"
+        VARCHAR branch "Reporter Branch for Strict Staff Isolation"
+        VARCHAR description "ENCv1 AES-256-GCM Encrypted"
+        VARCHAR category "Electrical | Plumbing | IT & AV | HVAC | Infrastructure | Safety & Security"
         VARCHAR priority "EMERGENCY | HIGH | MEDIUM | LOW"
-        VARCHAR status "ASSIGNED | IN_PROGRESS | RESOLVED"
-        BIGINT reporter_id FK
+        VARCHAR status "REGISTERED | ASSIGNED | IN_PROGRESS | RESOLVED"
+        BIGINT reporter_id
         VARCHAR reporter_name
         VARCHAR reporter_email
         VARCHAR reporter_role
-        VARCHAR reporter_contact
+        VARCHAR reporter_contact "ENCv1 AES-256-GCM Encrypted"
+        BIGINT technician_id FK "References user_accounts(id)"
         VARCHAR assigned_staff_id
         VARCHAR assigned_staff_name
-        VARCHAR resolution_notes "Mandatory when RESOLVED"
-        CLOB attachments_json "Reporter uploaded photo/video JSON array"
-        CLOB resolution_proof_json "Management completion photo/video JSON array"
+        VARCHAR resolution_notes "Embedded ResolutionRecord (ENCv1 AES-256-GCM)"
+        VARCHAR resolution_proof_json "Embedded ResolutionRecord (ENCv1 AES-256-GCM)"
+        TIMESTAMP resolved_at "Embedded ResolutionRecord"
+        VARCHAR attachments_json "ENCv1 AES-256-GCM Encrypted Media Array"
+        VARCHAR ai_suggested_steps
         VARCHAR sla_remaining
-        CLOB ai_suggested_steps
+        BOOLEAN reporter_notification_seen
+        TIMESTAMP reporter_seen_at
         TIMESTAMP created_at
         TIMESTAMP updated_at
-        TIMESTAMP resolved_at
     }
 
     ADMIN_PHYSICAL_TOKENS {
         BIGINT id PK
-        VARCHAR token_serial "Unique Hardware Serial"
+        VARCHAR token_serial "Unique Hardware Token Serial"
         VARCHAR token_pass_hash "BCrypt-12 Salted Passkey Hash"
         VARCHAR assigned_admin_name
         VARCHAR assigned_admin_email
@@ -275,48 +290,64 @@ erDiagram
 
 ---
 
-## 5. REST API Reference
+## 5. Complete REST API Specification
 
-| Method | Endpoint | Access | Purpose |
+| Method | Endpoint | Authorization | Purpose |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Public | Backend health & status check |
-| `GET` | `/api/auth/public-key` | Public | Returns RSA-2048 SPKI public key (`RSA-OAEP-256`) for encrypted login |
-| `POST` | `/api/auth/register` | Public (`STUDENT`/`TEACHER` only) | Registers account, hashes password, returns TOTP MFA QR code |
-| `POST` | `/api/auth/login` | Public (`STUDENT`/`TEACHER` only) | Verifies stored credentials and initiates TOTP MFA challenge |
-| `POST` | `/api/auth/mfa/verify` | Public (with `pendingToken`) | Verifies 6-digit TOTP code and issues JWT access token |
-| `POST` | `/api/auth/complaint/login` | Public (`COMPLAINT_STAFF`) | Decrypts RSA-OAEP payload and verifies against AES-256-GCM + BCrypt-12 vault |
-| `POST` | `/api/auth/admin/token-login` | Public (`ADMIN`) | Validates physical `.token` serial & passkey and issues Admin JWT |
-| `GET` | `/api/profile/me` | Authenticated | Returns current user's profile (masked for `COMPLAINT_STAFF`) |
-| `PUT` | `/api/profile/me` | Authenticated | Updates user's name, branch, department, and phone number |
-| `POST` | `/api/uploads` | Authenticated | Stores photo/video attachments (up to 100 MB) and returns `/uploads/*` URLs |
-| `POST` | `/api/complaints/classify` | Authenticated | Runs AI Triage (Gemini/OpenAI via `.env` or local Java classifier) |
-| `GET` | `/api/complaints` | Authenticated | Lists own tickets (`STUDENT`/`TEACHER`) or full campus queue (`COMPLAINT_STAFF`/`ADMIN`) |
-| `POST` | `/api/complaints` | Authenticated | Creates a new complaint ticket with AI triage & reporter metadata |
-| `PATCH` | `/api/complaints/{code}/status` | `COMPLAINT_STAFF`, `ADMIN` | Updates status; enforces mandatory notes + proof media for `RESOLVED` |
-| `GET` | `/api/complaints/export/csv` | `COMPLAINT_STAFF`, `ADMIN` | Downloads full CSV audit export of campus complaints |
-| `GET` | `/api/admin/analytics` | `ADMIN` | Aggregated KPIs, resolution rate, category breakdown, and campus zone counts |
-| `POST` | `/api/admin/audit` | `ADMIN` | Generates compliance audit snapshot |
+| `GET` | `/api/health` | Public | Returns service health status, Java runtime version, and timestamp |
+| `GET` | `/api/auth/public-key` | Public | Exposes ephemeral/runtime RSA-2048 SPKI public key (`RSA-OAEP-256`) |
+| `POST` | `/api/auth/register` | Public (`STUDENT`, `TEACHER`) | Validates global non-Admin uniqueness, stores user, returns TOTP QR MFA challenge |
+| `POST` | `/api/auth/login` | Public (`STUDENT`, `TEACHER`) | Authenticates by Email, Roll No, or Phone + Password and issues MFA challenge |
+| `POST` | `/api/auth/mfa/verify` | Public (`MFA_PENDING` token) | Verifies 6-digit RFC 6238 code and issues branch-scoped `ACCESS` JWT |
+| `POST` | `/api/auth/complaint/login` | Public (`COMPLAINT_STAFF`) | Decrypts RSA-OAEP payload, validates branch binding & AES-GCM/BCrypt vault credentials |
+| `POST` | `/api/auth/admin/token-login` | Public (`ADMIN`) | Decrypts RSA-OAEP hardware token payload, verifies BCrypt-12 passkey, issues Admin JWT |
+| `GET` | `/api/profile/me` | Authenticated | Returns current user's `UserSummary` (masked for `COMPLAINT_STAFF`) |
+| `PUT` | `/api/profile/me` | Authenticated | Updates name, branch, department, and globally unique phone number |
+| `POST` | `/api/uploads` | Authenticated | Validates safe image/video extension whitelist and stores files under `/uploads/*` |
+| `POST` | `/api/complaints/classify` | Authenticated | Previews AI complaint category, priority, SLA, and diagnostic steps |
+| `GET` | `/api/complaints` | Authenticated | Lists reporter's own tickets (`STUDENT`/`TEACHER`), branch-filtered queue (`COMPLAINT_STAFF`), or all-branches monitor (`ADMIN`) |
+| `POST` | `/api/complaints` | Authenticated | Submits complaint, stamps reporter's `branch`, classifies, auto-assigns technician, fires observers |
+| `GET` | `/api/complaints/notifications` | Authenticated | Lists unacknowledged resolved-ticket notifications for the logged-in reporter |
+| `POST` | `/api/complaints/{ticketCode}/acknowledge` | Authenticated (Reporter) | Permanently marks a resolved complaint notification as seen (`reporterNotificationSeen=true`) |
+| `GET` | `/api/complaints/strategies` | Authenticated | Lists registered Strategy Pattern keys (`category`, `workload`) |
+| `POST` | `/api/complaints/{ticketCode}/assign` | `COMPLAINT_STAFF`, `ADMIN` | Re-routes technician assignment at runtime using `?strategy=workload\|category` |
+| `PATCH` | `/api/complaints/{ticketCode}/status` | `COMPLAINT_STAFF` (same branch), `ADMIN` | Transitions state via `TicketState`; requires notes + media proof for `RESOLVED` |
+| `GET` | `/api/complaints/export/csv` | `COMPLAINT_STAFF`, `ADMIN` | Exports full CSV report including `Branch`, `CampusZone`, `ResolutionNotes`, and timestamps |
+| `GET` | `/api/admin/analytics` | `ADMIN` | Returns system-wide KPIs, resolution rate, category counts, zone breakdown, and recent tickets |
+| `POST` | `/api/admin/audit` | `ADMIN` | Generates a timestamped compliance verification snapshot |
+| `GET` | `/api/admin/users` | `ADMIN` | Returns non-Admin credential counts & decrypted summary table for `vault:list-users` |
+| `POST` | `/api/admin/users` | `ADMIN` | Provisions encrypted `COMPLAINT_STAFF`, `TEACHER`, or `STUDENT` via Hybrid RSA-OAEP (`ADMIN` creation strictly blocked `403`) |
 
 ---
 
-## 6. AOOP Engineering Mapping (M1–M6 / CO1–CO6)
-
-| Module / Outcome | Architectural Principle | Implementation in CampusResolve |
-| :--- | :--- | :--- |
-| **M1 (CO1)** | Encapsulation, Object Guarantees & Eliminating Illegal States | `ComplaintCategory`, `ResolutionRecord` (immutable factory enforcing mandatory notes + proof), `BaseUser`, and `ResolvedState` (blocks editing/rolling back closed tickets with `409 ILLEGAL_TICKET_STATE`). |
-| **M2 (CO2)** | Abstract Classes, LSP & Interface Segregation (ISP) | `AbstractCampusUser` → `StudentUser`, `TeacherUser`, `TechnicianUser`, `AdminUser`; `BaseUser` (`@MappedSuperclass`); segregated contracts (`ComplaintSubmissionService`, `TechnicianDispatchService`, `AdminGovernanceService`, `ProfileManagementService`). |
-| **M3 (CO3)** | SOLID, DI, State, Strategy & Observer Patterns | **State**: `RegisteredState`, `AssignedState`, `InProgressState`, `ResolvedState`. **Strategy**: `WorkloadBasedStrategy`, `CategoryMatchStrategy` via `TechnicianAssignmentRouter`. **Observer**: `StudentNotificationObserver`, `VaultSyncObserver`, `AuditLogObserver`. |
-| **M4 (CO4)** | Failure as a First-Class Design Concern | `GlobalExceptionHandler` (`@RestControllerAdvice`) returning structured `ApiErrorResponse` for `IllegalTicketStateException` (`409`), `ResolutionProofMissingException` (`400`), `ResourceNotFoundException` (`404`), and graceful fallback on `ExternalNlpServiceException`. |
-| **M5 (CO5)** | Persistence, ORM Mapping & Atomic Transactions | JPA `@ManyToOne` foreign key `complaint_tickets.technician_id` → `user_accounts.id`, `@Embedded ResolutionRecord`, `@Transactional` atomic workflows in `ComplaintWorkflowService`, H2 `CIPHER=AES` + `AES-256-GCM` vault (`backend/data/`) + MySQL/PostgreSQL profiles. |
-| **M6 (CO6)** | Security by Design & Layered Architecture | Spring Security 6 stateless JWT RBAC (`STUDENT`, `TEACHER`, `COMPLAINT_STAFF`, `ADMIN`), RFC 6238 TOTP MFA, RSA-2048 OAEP transport encryption, clean separation of Controller → Service → Domain → Repository → External NLP API. |
+## 6. AOOP Engineering Mapping & Class Diagram (M1–M6 / CO1–CO6)
 
 ```mermaid
 classDiagram
+    class BaseUser {
+        <<MappedSuperclass>>
+        -Long id
+        -String name
+        -String rollNumber
+        -String collegeEmail
+        -String phoneNumber
+        -String passwordHash
+    }
+    class UserAccount {
+        -String branch
+        -String department
+        -Role role
+        -String mfaSecret
+        +toDomainUser() AbstractCampusUser
+    }
+    BaseUser <|-- UserAccount
+
     class AbstractCampusUser {
         <<abstract>>
-        +getDashboardRoute() String
-        +canSelfRegister() boolean
-        +canResolveComplaints() boolean
+        +getDashboardRoute()* String
+        +canSelfRegister()* boolean
+        +canResolveComplaints()* boolean
+        +canViewAllCampusComplaints()* boolean
     }
     AbstractCampusUser <|-- StudentUser
     AbstractCampusUser <|-- TeacherUser
@@ -354,53 +385,347 @@ classDiagram
 
 ---
 
-## 7. Repository Directory Structure
+## 7. Complete Repository Directory Tree
 
 ```text
 Campus-Complaint-Management-System/
-├── .env                          # Local git-ignored secrets & AI API keys
-├── .envExample                   # Safe template for .env configuration
-├── .gitignore                    # Ignores .env, node_modules, target, data, uploads, dist
-├── Architecture.md               # System architecture diagrams & API specification
-├── README.md                     # Setup, portals, security, and usage guide
-├── package.json                  # Root npm scripts delegating to frontend-react/
-├── start-local.ps1               # PowerShell launcher (loads .env + starts Backend & Frontend)
-├── start-local.bat               # Windows batch launcher
-├── Frontend/                     # Role-dedicated operational HTML dashboards & profiles
-│   ├── Admin/Admin-Dashboard.html
-│   ├── Complaint/Complaint-Dashboard.html
+├── .env                                    # [Git-Ignored] Local environment secrets, AES/JWT keys & encrypted staff ciphertexts
+├── .envExample                             # Safe template documenting all environment variables
+├── .gitignore                              # Git security rules blocking .env*, *.token, backend/data/, backend/uploads/, target/, dist/
+├── admin-physical-pass.token               # [Git-Ignored] Local physical hardware token pass JSON for Admin login & live CLI auth
+├── package.json                            # Root npm command runner (dev, build, vault:add-user, vault:*-users, security:test)
+├── start-local.ps1                         # Windows PowerShell launcher starting Backend + Frontend in separate consoles
+├── start-local.bat                         # Double-clickable Windows batch wrapper invoking start-local.ps1
+├── README.md                               # Operational walkthrough, setup guide, security summary & CLI command reference
+├── Architecture.md                         # Complete system architecture diagrams, API reference & file-by-file documentation
+│
+├── scripts/                                # Node.js Automation & Encrypted Vault CLI Scripts
+│   ├── start-all.mjs                       # Unified single-terminal dev runner with Windows taskkill tree cleanup
+│   ├── vault-add-user.mjs                  # Interactive CLI to add encrypted non-Admin users (Live Hybrid RSA-OAEP + Offline JVM)
+│   └── vault-list-users.mjs                # Role-filtered CLI to inspect encrypted DB credential counts & accounts
+│
+├── Frontend/                               # Role-Dedicated Operational HTML Dashboards & Shared Live API Bridge
+│   ├── Admin/
+│   │   └── Admin-Dashboard.html            # Sovereign Admin executive portal, 5s all-branches live monitor & CSV export UI
+│   ├── Complaint/
+│   │   └── Complaint-Dashboard.html        # Branch-isolated Complaint Staff dispatch board, media inspector & proof resolution modal
 │   ├── Students/
-│   │   ├── Students-Dashboard.html
-│   │   └── Profile.html
+│   │   ├── Students-Dashboard.html         # Student complaint submission, attachment uploader, filter pills & proof viewer
+│   │   └── Profile.html                    # Student profile editor, ticket activity metrics & synced notification drawer
 │   ├── Teachers/
-│   │   ├── Teachers-Dashboard.html
-│   │   └── Profile.html
-│   └── shared/campus-api.js      # Shared REST API, media upload, notification & proof bridge
-├── frontend-react/               # React 18 + Vite + Tailwind CSS Portal Gateway
-│   ├── vite.config.js            # Loads root .env, serves ../Frontend, proxies /api & /uploads
+│   │   ├── Teachers-Dashboard.html         # Faculty classroom/lab complaint submission, typable room input, filters & CSV export
+│   │   └── Profile.html                    # Faculty profile editor, department metadata & synced live notifications
+│   └── shared/
+│       └── campus-api.js                   # Universal client bridge connecting all 6 HTML pages to Spring Boot REST APIs + canary bait
+│
+├── frontend-react/                         # React 18 + Vite + Tailwind CSS Authentication Gateway
+│   ├── index.html                          # Vite HTML shell loading Inter & Material Symbols fonts
+│   ├── package.json                        # React 18, React Router 6, Tailwind CSS 3 & Vite 6 dependencies
+│   ├── package-lock.json                   # Deterministic npm dependency lockfile for frontend-react
+│   ├── vite.config.js                      # Loads root .env, mounts ../Frontend as publicDir, proxies /api & /uploads to :8080
+│   ├── tailwind.config.js                  # Material-3 dark surface color tokens & typography theme
+│   ├── postcss.config.js                   # Tailwind CSS + Autoprefixer PostCSS pipeline
 │   └── src/
-│       ├── App.jsx
-│       ├── api.js
+│       ├── main.jsx                        # React root mount & decoyKeyring bootstrap import
+│       ├── App.jsx                         # Client router mapping /, /students, /teachers, /complaint, /admin & HTML redirects
+│       ├── index.css                       # Tailwind base layers & custom dark scrollbar styles
+│       ├── api.js                          # Fetch wrapper with Web Crypto RSA-2048 OAEP encryption, retries & field error details
+│       ├── decoyKeyring.js                 # Frozen anti-reverse-engineering canary honeytoken manifest (__CR_RUNTIME_KEYRING__)
 │       └── pages/
-│           ├── PortalHome.jsx
-│           ├── StudentTeacherAuth.jsx
-│           ├── ComplaintLogin.jsx
-│           └── AdminTokenLogin.jsx
-└── backend/                      # 100% Java Spring Boot 3.4.5 Backend
-    ├── pom.xml
-    ├── mvnw.cmd
+│           ├── PortalHome.jsx              # Landing portal selector with live 5s Java backend health indicator
+│           ├── StudentTeacherAuth.jsx      # Student & Teacher registration/login, inline duplicate field highlighting & QR MFA UI
+│           ├── ComplaintLogin.jsx          # Login-only Complaint Staff portal with Branch input & RSA-2048 OAEP encryption
+│           └── AdminTokenLogin.jsx         # Sovereign Admin hardware .token file uploader & passkey verification UI
+│
+└── backend/                                # 100% Java Spring Boot 3.4.5 Backend
+    ├── pom.xml                             # Maven build config (Spring Web, Data JPA, Security, Validation, H2/MySQL/PG, JJWT, ZXing)
+    ├── mvnw.cmd                            # Windows Maven Wrapper script (runs Maven 3.9.9 without global install)
+    ├── .mvn/wrapper/
+    │   ├── maven-wrapper.jar               # Maven Wrapper bootstrapper binary
+    │   └── maven-wrapper.properties        # Pins Apache Maven 3.9.9 distribution URL
+    ├── data/                               # [Git-Ignored] Encrypted Local Persistence Store
+    │   ├── campusresolve_vault.mv.db       # H2 full-file AES-encrypted database (CIPHER=AES;FILE_LOCK=FS)
+    │   └── campusresolve-vault.enc         # AES-256-GCM authenticated encrypted JSON snapshot mirror
+    ├── uploads/                            # [Git-Ignored] Validated user complaint & resolution proof image/video files
     └── src/
         ├── main/
         │   ├── java/com/campusresolve/
         │   │   ├── CampusResolveApplication.java
-        │   │   ├── config/       # DataInitializer, StaticFrontendConfig
-        │   │   ├── controller/   # Auth, Complaint, Upload, Profile, Admin, Health
-        │   │   ├── dto/          # AuthDtos
-        │   │   ├── entity/       # UserAccount, ComplaintTicket, AdminPhysicalToken, Role
-        │   │   ├── repository/   # Spring Data JPA repositories
-        │   │   ├── security/     # SecurityConfig, JwtService, JwtAuthenticationFilter, CredentialCryptoService
-        │   │   └── service/      # ComplaintClassifierService, TotpMfaService
-        │   └── resources/        # application.properties, mysql & postgres profiles
+        │   │   ├── cli/
+        │   │   │   └── VaultUserCli.java
+        │   │   ├── config/
+        │   │   │   ├── DataInitializer.java
+        │   │   │   └── StaticFrontendConfig.java
+        │   │   ├── controller/
+        │   │   │   ├── AdminController.java
+        │   │   │   ├── AuthController.java
+        │   │   │   ├── ComplaintController.java
+        │   │   │   ├── HealthController.java
+        │   │   │   ├── ProfileController.java
+        │   │   │   └── UploadController.java
+        │   │   ├── domain/
+        │   │   │   ├── model/
+        │   │   │   │   ├── ComplaintCategory.java
+        │   │   │   │   └── ResolutionRecord.java
+        │   │   │   ├── observer/
+        │   │   │   │   ├── AuditLogObserver.java
+        │   │   │   │   ├── StudentNotificationObserver.java
+        │   │   │   │   ├── TicketLifecycleEvent.java
+        │   │   │   │   ├── TicketLifecycleObserver.java
+        │   │   │   │   └── VaultSyncObserver.java
+        │   │   │   ├── state/
+        │   │   │   │   ├── AssignedState.java
+        │   │   │   │   ├── InProgressState.java
+        │   │   │   │   ├── RegisteredState.java
+        │   │   │   │   ├── ResolvedState.java
+        │   │   │   │   ├── TicketState.java
+        │   │   │   │   └── TicketStateFactory.java
+        │   │   │   ├── strategy/
+        │   │   │   │   ├── AssignmentStrategy.java
+        │   │   │   │   ├── CategoryMatchStrategy.java
+        │   │   │   │   ├── TechnicianAssignmentRouter.java
+        │   │   │   │   └── WorkloadBasedStrategy.java
+        │   │   │   └── user/
+        │   │   │       ├── AbstractCampusUser.java
+        │   │   │       ├── AdminUser.java
+        │   │   │       ├── CampusUserFactory.java
+        │   │   │       ├── StudentUser.java
+        │   │   │       ├── TeacherUser.java
+        │   │   │       └── TechnicianUser.java
+        │   │   ├── dto/
+        │   │   │   └── AuthDtos.java
+        │   │   ├── entity/
+        │   │   │   ├── AdminPhysicalToken.java
+        │   │   │   ├── BaseUser.java
+        │   │   │   ├── ComplaintTicket.java
+        │   │   │   ├── Role.java
+        │   │   │   └── UserAccount.java
+        │   │   ├── exception/
+        │   │   │   ├── ApiErrorResponse.java
+        │   │   │   ├── DuplicateCredentialException.java
+        │   │   │   ├── ExternalNlpServiceException.java
+        │   │   │   ├── GlobalExceptionHandler.java
+        │   │   │   ├── IllegalTicketStateException.java
+        │   │   │   ├── ResolutionProofMissingException.java
+        │   │   │   └── ResourceNotFoundException.java
+        │   │   ├── repository/
+        │   │   │   ├── AdminPhysicalTokenRepository.java
+        │   │   │   ├── ComplaintTicketRepository.java
+        │   │   │   └── UserAccountRepository.java
+        │   │   ├── security/
+        │   │   │   ├── AesGcmAttributeConverter.java
+        │   │   │   ├── CanaryDecoyRegistry.java
+        │   │   │   ├── CredentialCryptoService.java
+        │   │   │   ├── EncryptedDataVaultService.java
+        │   │   │   ├── JwtAuthenticationFilter.java
+        │   │   │   ├── JwtService.java
+        │   │   │   ├── SecurityConfig.java
+        │   │   │   └── SecurityShieldFilter.java
+        │   │   └── service/
+        │   │       ├── contracts/
+        │   │       │   ├── AdminGovernanceService.java
+        │   │       │   ├── ComplaintClassifier.java
+        │   │       │   ├── ComplaintSubmissionService.java
+        │   │       │   ├── ProfileManagementService.java
+        │   │       │   └── TechnicianDispatchService.java
+        │   │       ├── AdminGovernanceServiceImpl.java
+        │   │       ├── ComplaintClassifierService.java
+        │   │       ├── ComplaintWorkflowService.java
+        │   │       ├── CredentialUniquenessValidator.java
+        │   │       ├── ProfileServiceImpl.java
+        │   │       └── TotpMfaService.java
+        │   └── resources/
+        │       ├── application.properties
+        │       ├── application-mysql.properties
+        │       └── application-postgres.properties
         └── test/java/com/campusresolve/
-            └── CampusResolveIntegrationTest.java
+            ├── CampusResolveIntegrationTest.java
+            └── SecurityHardeningIntegrationTest.java
 ```
+
+---
+
+## 8. File-by-File Location & Purpose Reference
+
+Every file in the repository is cataloged below by subsystem, showing its exact relative path and architectural responsibility.
+
+### 8.1 Root Configuration, Launchers & Documentation
+
+| File Location | Purpose |
+| :--- | :--- |
+| `.env` *(git-ignored)* | Local runtime configuration holding optional Gemini/OpenAI API keys, JWT signing secret, `APP_CRYPTO_MASTER_SECRET`, AES-256-GCM encrypted Staff ciphertexts (`Hyderabad` & `Vijayawada`), BCrypt-12 password/token hashes, and H2 `CIPHER=AES` credentials. |
+| `.envExample` | Safe, placeholder-only environment template tracked in Git so new developers can initialize `.env` without exposing secrets. |
+| `.gitignore` | Prevents sensitive files (`.env*`, `*.token`, `*.pem`, `*.key`, `backend/data/`, `backend/uploads/`, `*.mv.db`, `*.enc`) and build artifacts (`node_modules/`, `target/`, `dist/`) from ever being committed. |
+| `admin-physical-pass.token` *(git-ignored)* | Local JSON hardware keyfile uploaded on `/admin` (or read by `vault-add-user.mjs` / `vault-list-users.mjs` in live server mode) to authenticate Sovereign Admin sessions. |
+| `package.json` | Root workspace command manifest defining `dev`, `start`, `install:all`, `frontend`, `backend`, `build`, `vault:add-user`, `vault:list-users`, `vault:student-users`, `vault:teacher-users`, `vault:complaint-users`, `vault:staff-users`, and `security:test`. |
+| `start-local.ps1` | Windows PowerShell multi-window launcher that parses `.env`, starts Spring Boot (`:8080`) and Vite (`:5173`), polls `/api/health`, and opens the browser. |
+| `start-local.bat` | Double-clickable Windows Batch entry point delegating to `start-local.ps1` with execution-policy bypass. |
+| `README.md` | Top-level operational guide covering end-to-end portal workflows, security layers, setup steps, and CLI usage. |
+| `Architecture.md` | This comprehensive architecture specification, Mermaid diagrams, ER model, REST reference, and file catalog. |
+
+---
+
+### 8.2 Automation & Encrypted Vault CLI Scripts (`scripts/`)
+
+| File Location | Purpose |
+| :--- | :--- |
+| `scripts/start-all.mjs` | Single-terminal cross-platform Node.js launcher that loads `.env`, checks if port `8080` is already listening, spawns `mvnw.cmd spring-boot:run` and Vite `npm run dev`, and kills full Windows process trees (`taskkill /F /T /PID`) on `SIGINT`/`SIGTERM`. |
+| `scripts/vault-add-user.mjs` | Interactive masked-password CLI (`npm run vault:add-user`) to add encrypted `COMPLAINT_STAFF`, `TEACHER`, or `STUDENT` accounts. Uses Hybrid RSA-2048 OAEP + AES-256-GCM (`HYB1:...`) against `POST /api/admin/users` when the server is running, or invokes `VaultUserCli` directly via `java -cp` when offline. Strictly blocks `ADMIN` creation. |
+| `scripts/vault-list-users.mjs` | Read-only encrypted-database inspector powering `vault:list-users`, `vault:student-users`, `vault:teacher-users`, and `vault:complaint-users`. Displays role counts and non-Admin account tables without exposing password hashes, MFA secrets, or Admin hardware tokens. |
+
+---
+
+### 8.3 React 18 + Vite Authentication Gateway (`frontend-react/`)
+
+| File Location | Purpose |
+| :--- | :--- |
+| `frontend-react/index.html` | Main SPA HTML shell loading Google `Inter` typography and `Material Symbols Outlined` icons. |
+| `frontend-react/package.json` | Frontend package manifest declaring `react`, `react-dom`, `react-router-dom`, `vite`, `@vitejs/plugin-react`, `tailwindcss`, `postcss`, and `autoprefixer`. |
+| `frontend-react/package-lock.json` | Lockfile pinning exact dependency versions for reproducible frontend builds. |
+| `frontend-react/vite.config.js` | Vite configuration that reads `.env` from the parent root (`envDir: '..'`), serves `../Frontend` static HTML dashboards (`publicDir: '../Frontend'`), and proxies `/api` and `/uploads` to `http://localhost:8080`. |
+| `frontend-react/tailwind.config.js` | Custom Tailwind theme defining Material-3 dark surface tokens (`surface`, `primary`, `tertiary`, `error`, `outline-variant`) and `Inter` sans font stack. |
+| `frontend-react/postcss.config.js` | PostCSS plugin configuration wiring Tailwind CSS and Autoprefixer. |
+| `frontend-react/src/main.jsx` | React application bootstrapper that loads `decoyKeyring.js` and mounts `<App />` into `#root`. |
+| `frontend-react/src/App.jsx` | Client-side router mapping `/` (`PortalHome`), `/students` & `/teachers` (`StudentTeacherAuth`), `/complaint` (`ComplaintLogin`), `/admin` (`AdminTokenLogin`), and redirecting `/<role>/dashboard` & `/<role>/profile` routes to their operational HTML pages. |
+| `frontend-react/src/index.css` | Global CSS importing Tailwind layers, dark `#0b1326` canvas defaults, and `.custom-scrollbar` rules. |
+| `frontend-react/src/api.js` | HTTP client helper providing role-isolated `localStorage` session persistence (`campusresolve_session_<ROLE>`), Web Crypto `RSA-2048 OAEP (SHA-256)` payload encryption (`encryptSensitivePayload`), transient 502–504 retry backoff, and structured `errorCode`/`details` propagation. |
+| `frontend-react/src/decoyKeyring.js` | Anti-reverse-engineering canary honeytoken module registering a non-enumerable frozen `window.__CR_RUNTIME_KEYRING__` object in the compiled JS bundle so automated secret scrapers hit backend intrusion traps (`403 HONEYTOKEN_INTRUSION_BLOCKED`). |
+| `frontend-react/src/pages/PortalHome.jsx` | Main gateway landing page displaying the four role portals and polling `/api/health` every 5 seconds to show live Java backend & AES vault status. |
+| `frontend-react/src/pages/StudentTeacherAuth.jsx` | Unified Student & Teacher credentials page supporting login and registration, red inline field-level `"already in use"` highlighting (`rollNumber`, `collegeEmail`, `phoneNumber`), ZXing TOTP QR rendering, and 6-digit Authenticator verification. |
+| `frontend-react/src/pages/ComplaintLogin.jsx` | Login-only Complaint Management Staff portal collecting `ID No`, `Email`, `Branch`, and `Password`, encrypting them via RSA-2048 OAEP before calling `/api/auth/complaint/login`. |
+| `frontend-react/src/pages/AdminTokenLogin.jsx` | Sovereign Admin clearance screen accepting `.token` / `.key` / `.json` hardware token file uploads or manual serial + passkey entry encrypted with RSA-2048 OAEP. |
+
+---
+
+### 8.4 Operational HTML Dashboards & Shared Live Bridge (`Frontend/`)
+
+| File Location | Purpose |
+| :--- | :--- |
+| `Frontend/Students/Students-Dashboard.html` | Student workspace for submitting campus complaints with photo/video attachments, live status tracking, persistent filter pills (`All`, `In Progress`, `Pending`, `Resolved`), unfiltered CSV export, and playable completion proof viewing. |
+| `Frontend/Students/Profile.html` | Student profile page displaying personal academic details, ticket activity metrics, profile update controls, and synced notification history. |
+| `Frontend/Teachers/Teachers-Dashboard.html` | Faculty workspace featuring typable `Room / Building` input, classroom/lab/AV category cards, conditional file upload staging, persistent status/category filters, unfiltered CSV download, and management work proof viewing. |
+| `Frontend/Teachers/Profile.html` | Faculty profile management screen with badge/department metadata, contact editing, and real-time notification drawer synchronization. |
+| `Frontend/Complaint/Complaint-Dashboard.html` | Branch-scoped technician & dispatch board showing sender role badges, branch pills, reporter media inspection modal (`#detail-modal`), mandatory notes + photo/video completion proof modal (`#resolution-modal`), persistent `Mark all as read`, and logout controls. |
+| `Frontend/Admin/Admin-Dashboard.html` | Executive Sovereign Admin command center featuring a 5-second global Live Monitor across all branches, `All` / `Not Done` / `Done` filters, per-row & global refresh, complaint + management solution + proof inspection, KPI analytics, compliance audits, and full system CSV export. |
+| `Frontend/shared/campus-api.js` | Shared Vanilla JS integration runtime loaded by all six HTML pages. Handles role-scoped JWT guards, fallback login gates, multipart media uploads, lightbox photo/video playback, branch badges, filter persistence, dual server + `localStorage` notification acknowledgment, unfiltered CSV downloads, and canary decoy registration. |
+
+---
+
+### 8.5 Java Spring Boot 3.4.5 Backend (`backend/`)
+
+#### Build, Wrapper & Resources
+
+| File Location | Purpose |
+| :--- | :--- |
+| `backend/pom.xml` | Maven project descriptor configuring Java 21 release target, Spring Boot 3.4.5 starters (`web`, `data-jpa`, `security`, `validation`, `test`), H2/MySQL/PostgreSQL drivers, JJWT `0.12.6`, and Google ZXing `3.5.3`. |
+| `backend/mvnw.cmd` | Windows Maven Wrapper launcher executing Maven builds/tests without requiring a global Maven installation. |
+| `backend/.mvn/wrapper/maven-wrapper.jar` | Maven Wrapper bootstrapper JAR invoked by `mvnw.cmd`. |
+| `backend/.mvn/wrapper/maven-wrapper.properties` | Configures the Apache Maven `3.9.9` binary distribution URL for the wrapper. |
+| `backend/src/main/resources/application.properties` | Core Spring Boot configuration importing root `.env`, configuring H2 `CIPHER=AES;FILE_LOCK=FS`, disabling H2 console, binding AI keys, encrypted staff vault properties (`Hyderabad` & `Vijayawada`), JWT timeouts, TOTP issuer, and 100 MB multipart limits. |
+| `backend/src/main/resources/application-mysql.properties` | Optional `mysql` Spring profile switching JPA datasource to MySQL (`MYSQL_URL`, `MYSQL_USER`, `MYSQL_PASSWORD`). |
+| `backend/src/main/resources/application-postgres.properties` | Optional `postgres` Spring profile switching JPA datasource to PostgreSQL (`POSTGRES_URL`, `POSTGRES_USER`, `POSTGRES_PASSWORD`). |
+
+#### Application Entry Points & Configuration (`com.campusresolve`, `cli`, `config`)
+
+| File Location | Purpose |
+| :--- | :--- |
+| `backend/src/main/java/com/campusresolve/CampusResolveApplication.java` | Main `@SpringBootApplication` entry point booting the embedded Tomcat server on port `8080`. |
+| `backend/src/main/java/com/campusresolve/cli/VaultUserCli.java` | Headless offline Spring entry point (`--server.port=0`, `--logging.level.root=OFF`) invoked by `vault-add-user.mjs` and `vault-list-users.mjs` when port `8080` is offline. |
+| `backend/src/main/java/com/campusresolve/config/DataInitializer.java` | Startup `CommandLineRunner` that drops legacy single-column unique indexes, restores from `campusresolve-vault.enc` if the DB is empty, upserts encrypted `Hyderabad` (`0003`) and `Vijayawada` (`0004`) Complaint Staff accounts and Admin physical token seeds, backfills missing ticket branches, and syncs the encrypted vault file. |
+| `backend/src/main/java/com/campusresolve/config/StaticFrontendConfig.java` | Spring `WebMvcConfigurer` serving uploaded media from `/uploads/**` (configurable via `app.uploads.dir`) and forwarding `/Students`, `/Teachers`, `/Complaint`, and `/Admin` routes to `Frontend/`. |
+
+#### REST Controllers (`com.campusresolve.controller`)
+
+| File Location | Purpose |
+| :--- | :--- |
+| `backend/src/main/java/com/campusresolve/controller/AuthController.java` | Handles `/api/auth/public-key`, `/api/auth/register` (with global encrypted-DB uniqueness check), `/api/auth/login`, `/api/auth/mfa/verify`, `/api/auth/complaint/login` (branch-bound RSA-OAEP + canary check), and `/api/auth/admin/token-login`. |
+| `backend/src/main/java/com/campusresolve/controller/ComplaintController.java` | Thin REST controller for `/api/complaints/**`: classification preview, role/branch-routed listing, notifications, `/acknowledge`, `/strategies`, ticket submission, runtime strategy `/assign`, `/status` transitions, and `/export/csv`. |
+| `backend/src/main/java/com/campusresolve/controller/UploadController.java` | Handles `POST /api/uploads` with path-traversal protection and a strict image/video extension whitelist (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.bmp`, `.mp4`, `.mov`, `.webm`, `.mkv`, `.avi`), rejecting executable/script files (`400 UNSAFE_UPLOAD_REJECTED`). |
+| `backend/src/main/java/com/campusresolve/controller/ProfileController.java` | Exposes `GET /api/profile/me` and `PUT /api/profile/me` delegating to `ProfileManagementService`. |
+| `backend/src/main/java/com/campusresolve/controller/AdminController.java` | Exposes Admin-only `GET /api/admin/analytics`, `POST /api/admin/audit`, `GET /api/admin/users`, and Hybrid RSA-OAEP `POST /api/admin/users`. |
+| `backend/src/main/java/com/campusresolve/controller/HealthController.java` | Exposes public `GET /api/health` liveness endpoint used by `PortalHome.jsx` and startup scripts. |
+
+#### AOOP Domain Layer (`com.campusresolve.domain.*`)
+
+| File Location | Purpose |
+| :--- | :--- |
+| `backend/src/main/java/com/campusresolve/domain/model/ComplaintCategory.java` | Type-safe domain enum (`ELECTRICAL`, `PLUMBING`, `IT_AV`, `HVAC`, `INFRASTRUCTURE`, `SAFETY_SECURITY`) normalizing category labels and default technician departments (CO1). |
+| `backend/src/main/java/com/campusresolve/domain/model/ResolutionRecord.java` | JPA `@Embeddable` value object with `verified(notes, proofJson)` factory guaranteeing a ticket cannot enter `RESOLVED` without non-blank diagnostic notes and at least one media proof item, AES-256-GCM encrypted at rest (CO1). |
+| `backend/src/main/java/com/campusresolve/domain/state/TicketState.java` | GoF State Pattern interface declaring `statusName()`, `assign(...)`, `startProgress(...)`, and `resolve(...)` lifecycle operations (CO3). |
+| `backend/src/main/java/com/campusresolve/domain/state/TicketStateFactory.java` | Resolves a ticket's persisted status string to its corresponding stateless `TicketState` instance. |
+| `backend/src/main/java/com/campusresolve/domain/state/RegisteredState.java` | Initial ticket state allowing technician assignment, direct progress start, or verified resolution. |
+| `backend/src/main/java/com/campusresolve/domain/state/AssignedState.java` | Assigned state allowing technician reassignment, transition to `IN_PROGRESS`, or verified resolution. |
+| `backend/src/main/java/com/campusresolve/domain/state/InProgressState.java` | Active repair state allowing pause/reassignment back to `ASSIGNED` or verified transition to `RESOLVED`. |
+| `backend/src/main/java/com/campusresolve/domain/state/ResolvedState.java` | Terminal immutable state throwing `IllegalTicketStateException` (`409 ILLEGAL_TICKET_STATE`) on any attempt to reassign, reopen, or modify a closed ticket (CO1, CO3, CO4). |
+| `backend/src/main/java/com/campusresolve/domain/strategy/AssignmentStrategy.java` | GoF Strategy Pattern interface for pluggable technician selection algorithms (CO3). |
+| `backend/src/main/java/com/campusresolve/domain/strategy/WorkloadBasedStrategy.java` | Assigns incoming complaints to the active `COMPLAINT_STAFF` technician with the lowest unresolved ticket count (`workload`). |
+| `backend/src/main/java/com/campusresolve/domain/strategy/CategoryMatchStrategy.java` | Matches ticket `ComplaintCategory` against technician specialty/department before tie-breaking by lowest active workload (`category`). |
+| `backend/src/main/java/com/campusresolve/domain/strategy/TechnicianAssignmentRouter.java` | Spring-injected strategy registry selecting and executing the requested `AssignmentStrategy` at runtime. |
+| `backend/src/main/java/com/campusresolve/domain/observer/TicketLifecycleEvent.java` | Immutable Java `record` carrying ticket code, title, previous/new status, reporter metadata, assigned staff, resolution notes, and timestamp. |
+| `backend/src/main/java/com/campusresolve/domain/observer/TicketLifecycleObserver.java` | GoF Observer Pattern subscriber interface notified after every ticket creation, assignment, or status change (CO3). |
+| `backend/src/main/java/com/campusresolve/domain/observer/StudentNotificationObserver.java` | Maintains per-reporter in-memory notification feeds on `IN_PROGRESS`/`RESOLVED` transitions and clears acknowledged tickets. |
+| `backend/src/main/java/com/campusresolve/domain/observer/VaultSyncObserver.java` | Automatically triggers `EncryptedDataVaultService.syncToEncryptedFile()` whenever a ticket state changes. |
+| `backend/src/main/java/com/campusresolve/domain/observer/AuditLogObserver.java` | Emits structured `[AUDIT]` operational log entries recording state transitions, reporters, and technicians. |
+| `backend/src/main/java/com/campusresolve/domain/user/AbstractCampusUser.java` | Abstract base class defining polymorphic role contracts (`getDashboardRoute()`, `canSelfRegister()`, `canResolveComplaints()`, `canViewAllCampusComplaints()`) satisfying the Liskov Substitution Principle (CO2). |
+| `backend/src/main/java/com/campusresolve/domain/user/StudentUser.java` | Concrete `AbstractCampusUser` subtype representing an authenticated Student reporter. |
+| `backend/src/main/java/com/campusresolve/domain/user/TeacherUser.java` | Concrete `AbstractCampusUser` subtype representing an authenticated Faculty/Teacher reporter. |
+| `backend/src/main/java/com/campusresolve/domain/user/TechnicianUser.java` | Concrete `AbstractCampusUser` subtype representing branch-scoped Complaint Management Staff. |
+| `backend/src/main/java/com/campusresolve/domain/user/AdminUser.java` | Concrete `AbstractCampusUser` subtype representing Sovereign Campus Administrators with all-branch visibility. |
+| `backend/src/main/java/com/campusresolve/domain/user/CampusUserFactory.java` | Maps persisted `UserAccount` JPA entities into their polymorphic `AbstractCampusUser` domain objects. |
+
+#### DTOs, Entities, Exceptions & Repositories (`dto`, `entity`, `exception`, `repository`)
+
+| File Location | Purpose |
+| :--- | :--- |
+| `backend/src/main/java/com/campusresolve/dto/AuthDtos.java` | Immutable request/response records (`RegisterRequest`, `StudentTeacherLoginRequest`, `MfaVerifyRequest`, `ComplaintStaffLoginRequest`, `AdminTokenLoginRequest`, `MfaChallengeResponse`, `UserSummary.fromEntity(...)`, `AuthSuccessResponse`). |
+| `backend/src/main/java/com/campusresolve/entity/BaseUser.java` | Abstract JPA `@MappedSuperclass` encapsulating shared user identity columns (`id`, `name` non-blank invariant, `rollNumber`, `collegeEmail`, `phoneNumber`, `passwordHash`, `active`, `createdAt`). |
+| `backend/src/main/java/com/campusresolve/entity/UserAccount.java` | `@Entity` (`user_accounts`) extending `BaseUser` with `branch`, `department`, `role`, AES-256-GCM encrypted `mfaSecret`, and `mfaEnabled`. |
+| `backend/src/main/java/com/campusresolve/entity/Role.java` | Enumeration of system roles: `STUDENT`, `TEACHER`, `COMPLAINT_STAFF`, and `ADMIN`. |
+| `backend/src/main/java/com/campusresolve/entity/ComplaintTicket.java` | `@Entity` (`complaint_tickets`) encapsulating ticket metadata, `branch`, AES-256-GCM encrypted `description`/`reporterContact`/`attachmentsJson`, `@ManyToOne` `technician` FK, `@Embedded ResolutionRecord`, `reporterNotificationSeen`, and `TicketState` transition methods. |
+| `backend/src/main/java/com/campusresolve/entity/AdminPhysicalToken.java` | `@Entity` (`admin_physical_tokens`) storing hardware `tokenSerial`, BCrypt-12 `tokenPassHash`, assigned admin metadata, `hardwareLabel`, and `lastUsedAt`. |
+| `backend/src/main/java/com/campusresolve/exception/ApiErrorResponse.java` | Standardized JSON error envelope (`timestamp`, `status`, `errorCode`, `message`, `path`, `details`). |
+| `backend/src/main/java/com/campusresolve/exception/GlobalExceptionHandler.java` | `@RestControllerAdvice` translating domain and validation exceptions into structured HTTP `400`, `403`, `404`, and `409` `ApiErrorResponse` payloads (CO4). |
+| `backend/src/main/java/com/campusresolve/exception/DuplicateCredentialException.java` | Carries field-specific duplicate credential conflicts (`rollNumber`, `collegeEmail`, `phoneNumber`) mapped to `409 CREDENTIAL_ALREADY_IN_USE`. |
+| `backend/src/main/java/com/campusresolve/exception/IllegalTicketStateException.java` | Signals invalid `TicketState` transitions (such as editing a `RESOLVED` complaint), mapped to `409 ILLEGAL_TICKET_STATE`. |
+| `backend/src/main/java/com/campusresolve/exception/ResolutionProofMissingException.java` | Signals missing resolution notes or photo/video proof, mapped to `400 RESOLUTION_PROOF_REQUIRED`. |
+| `backend/src/main/java/com/campusresolve/exception/ResourceNotFoundException.java` | Signals missing tickets, users, or technicians, mapped to `404 RESOURCE_NOT_FOUND`. |
+| `backend/src/main/java/com/campusresolve/exception/ExternalNlpServiceException.java` | Checked/domain exception thrown when an external LLM API fails or times out, caught for seamless offline Java triage fallback. |
+| `backend/src/main/java/com/campusresolve/repository/UserAccountRepository.java` | Spring Data JPA repository for `UserAccount` lookups by email, roll number, phone number, and role. |
+| `backend/src/main/java/com/campusresolve/repository/ComplaintTicketRepository.java` | Spring Data JPA repository for `ComplaintTicket` queries by code, reporter, campus zone, status, priority, and active technician workload `@Query`. |
+| `backend/src/main/java/com/campusresolve/repository/AdminPhysicalTokenRepository.java` | Spring Data JPA repository looking up active `AdminPhysicalToken` records by hardware serial. |
+
+#### Security, Cryptography & Vault Persistence (`com.campusresolve.security`)
+
+| File Location | Purpose |
+| :--- | :--- |
+| `backend/src/main/java/com/campusresolve/security/SecurityConfig.java` | Configures stateless Spring Security 6 filter ordering (`SecurityShieldFilter` → `JwtAuthenticationFilter`), CORS, BCrypt-12 `PasswordEncoder`, and role-based endpoint authorization rules. |
+| `backend/src/main/java/com/campusresolve/security/SecurityShieldFilter.java` | Outer intrusion-prevention filter injecting security headers (`CSP`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `no-store`), blocking double-decoded traversal/null-byte probes, blocking honeypot paths & Canary decoy keys (`403 HONEYTOKEN_INTRUSION_BLOCKED`), and enforcing per-IP brute-force login lockouts (`429 RATE_LIMIT_LOCKED`). |
+| `backend/src/main/java/com/campusresolve/security/CanaryDecoyRegistry.java` | Central server registry of fake canary JWTs, vault keys, shadow serials, trap headers (`X-CR-Shadow-Key`), and honeypot path prefixes (`/.env`, `/.git`, `/h2-console`, `/actuator`, `/api/internal/*`). |
+| `backend/src/main/java/com/campusresolve/security/JwtAuthenticationFilter.java` | Extracts `Authorization: Bearer` headers, validates `ACCESS` tokens (rejecting `MFA_PENDING` tokens from bypassing 2FA), and populates `AuthenticatedUser` (including `branch`) into `SecurityContextHolder`. |
+| `backend/src/main/java/com/campusresolve/security/JwtService.java` | Signs and verifies HMAC-SHA256 JWT `ACCESS` tokens (embedding `uid`, `role`, `rollNumber`, `branch`) and short-lived `MFA_PENDING` challenge tokens. |
+| `backend/src/main/java/com/campusresolve/security/CredentialCryptoService.java` | Provides `PBKDF2WithHmacSHA256` key derivation, `AES-256-GCM` (`ENCv1:...`) encryption/decryption at rest, `RSA-2048 OAEP (SHA-256)` + Hybrid `HYB1:` (`RSA-OAEP` + `AES-256-GCM`) transport encryption/decryption, and constant-time equality verification. |
+| `backend/src/main/java/com/campusresolve/security/AesGcmAttributeConverter.java` | JPA `AttributeConverter<String, String>` transparently encrypting entity columns to `ENCv1:...` on database write and decrypting on entity read. |
+| `backend/src/main/java/com/campusresolve/security/EncryptedDataVaultService.java` | Serializes and encrypts full database snapshots (`users`, `tickets`, `adminTokens`) into `backend/data/campusresolve-vault.enc` with AES-256-GCM, and restores automatically if the database starts empty. |
+
+#### Services & Segregated ISP Contracts (`com.campusresolve.service.*`)
+
+| File Location | Purpose |
+| :--- | :--- |
+| `backend/src/main/java/com/campusresolve/service/contracts/ComplaintSubmissionService.java` | ISP contract for reporter operations: classification preview, complaint submission, personal ticket listing, notifications, and notification acknowledgment. |
+| `backend/src/main/java/com/campusresolve/service/contracts/TechnicianDispatchService.java` | ISP contract for staff/admin dispatch operations: branch/campus ticket listing, strategy listing, strategy assignment, status transitions, and CSV export. |
+| `backend/src/main/java/com/campusresolve/service/contracts/AdminGovernanceService.java` | ISP contract for Sovereign Admin operations: campus analytics, compliance audits, non-Admin encrypted user provisioning, and vault credential summaries. |
+| `backend/src/main/java/com/campusresolve/service/contracts/ProfileManagementService.java` | ISP contract for reading and updating authenticated user profiles. |
+| `backend/src/main/java/com/campusresolve/service/contracts/ComplaintClassifier.java` | DIP abstraction for NLP/AI complaint classification (`ClassificationResult`). |
+| `backend/src/main/java/com/campusresolve/service/ComplaintWorkflowService.java` | Core `@Transactional` workflow engine implementing `ComplaintSubmissionService` and `TechnicianDispatchService`: stamps reporter `branch`, enforces strict `COMPLAINT_STAFF` branch isolation (while giving `ADMIN` global visibility), drives `TicketState` transitions, invokes `TechnicianAssignmentRouter`, publishes `TicketLifecycleEvent`s, and generates CSV exports. |
+| `backend/src/main/java/com/campusresolve/service/ComplaintClassifierService.java` | Calls Google Gemini or OpenAI REST APIs when configured in `.env`, and falls back seamlessly to a deterministic pure-Java keyword & urgency triage engine when offline. |
+| `backend/src/main/java/com/campusresolve/service/AdminGovernanceServiceImpl.java` | Computes executive analytics & compliance audits, returns decrypted non-Admin credential summaries for `vault:list-users`, and provisions encrypted `COMPLAINT_STAFF`, `TEACHER`, and `STUDENT` accounts (strictly forbidding `ADMIN` / `TOKEN` creation with `403 ACCESS_DENIED`). |
+| `backend/src/main/java/com/campusresolve/service/ProfileServiceImpl.java` | Reads and updates user profile attributes while validating phone-number uniqueness via `CredentialUniquenessValidator` and syncing `campusresolve-vault.enc`. |
+| `backend/src/main/java/com/campusresolve/service/CredentialUniquenessValidator.java` | Decrypts and checks all non-Admin database records in constant time to ensure no two Students, Teachers, or Complaint Staff ever share a Roll Number/ID, College Mail/Email, or Phone Number. |
+| `backend/src/main/java/com/campusresolve/service/TotpMfaService.java` | Pure-Java RFC 6238 TOTP secret generator, clock-drift-tolerant 6-digit verifier, and ZXing PNG QR code data-URL encoder. |
+
+#### Automated Functional & Penetration Security Test Suites (`src/test/`)
+
+| File Location | Purpose |
+| :--- | :--- |
+| `backend/src/test/java/com/campusresolve/CampusResolveIntegrationTest.java` | End-to-end JUnit 5 + `MockMvc` suite verifying Student/Teacher registration, TOTP QR MFA, global encrypted-DB duplicate rejection (`Roll No`, `Email`, `Phone`), branch-bound Complaint Staff login & cross-branch `403` isolation, Strategy assignment, mandatory resolution proof, immutable `RESOLVED` state, persistent notification acknowledgment, LSP user polymorphism, AES vault ciphertext integrity, and locked Admin provisioning boundaries. |
+| `backend/src/test/java/com/campusresolve/SecurityHardeningIntegrationTest.java` | Dedicated penetration & intrusion test suite (`npm run security:test`) simulating Canary decoy JWT/header/token replay (`403 HONEYTOKEN_INTRUSION_BLOCKED`), honeypot path recon (`/.env`, `/.git`, `/h2-console`, `/api/internal/*`), JWT signature forgery & payload tampering, `MFA_PENDING` 2FA bypass attempts, vertical privilege escalation, per-IP brute-force login lockout (`429 RATE_LIMIT_LOCKED`), double-encoded path traversal/null-byte probes, and `.jsp`/`.html`/`.svg`/`.exe`/`.ps1` upload blocking. |
