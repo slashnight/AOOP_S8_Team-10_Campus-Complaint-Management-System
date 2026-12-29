@@ -792,13 +792,22 @@
       // Populate media attachments with visual previews using safe DOM nodes
       const attachBox = document.getElementById('modal-detail-attachments-container');
       const attachCountEl = document.getElementById('modal-detail-attachments-count');
-      const isSafeMediaUrl = (raw) => {
-        if (!raw || typeof raw !== 'string') return false;
+      const sanitizeMediaUrl = (raw) => {
+        if (!raw || typeof raw !== 'string') return '';
         const trimmed = raw.trim();
-        return trimmed.startsWith('/uploads/')
-          || trimmed.startsWith('https://')
-          || trimmed.startsWith('http://')
-          || trimmed.startsWith('blob:');
+        if (trimmed.startsWith('/uploads/') && !trimmed.includes('..') && !trimmed.includes('\\')) {
+          const filePart = trimmed.slice('/uploads/'.length).replace(/[^\w.\-]/g, '');
+          return filePart ? `/uploads/${encodeURIComponent(filePart)}` : '';
+        }
+        try {
+          const parsed = new URL(trimmed, window.location.origin);
+          if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+            return parsed.href;
+          }
+        } catch (e) {
+          return '';
+        }
+        return '';
       };
       try {
         const media = JSON.parse(rawAttachments || '[]');
@@ -806,7 +815,7 @@
         if (media.length > 0 && attachBox) {
           attachBox.replaceChildren();
           media.forEach(m => {
-            const url = isSafeMediaUrl(m.previewUrl) ? m.previewUrl.trim() : '';
+            const url = sanitizeMediaUrl(m.previewUrl);
             const isRealVideo = m.type === 'video' && (url.startsWith('/uploads/') || url.endsWith('.mp4') || url.endsWith('.mov') || url.endsWith('.webm'));
             const cardWrap = document.createElement('div');
             cardWrap.className = 'p-3 bg-surface-container-low rounded-2xl border border-surface-container-high/80 hover:border-primary/60 transition-all flex flex-col gap-2.5 group';
@@ -816,14 +825,14 @@
 
             if (isRealVideo) {
               const video = document.createElement('video');
-              video.src = url;
+              if (url) video.setAttribute('src', url);
               video.controls = true;
               video.preload = 'metadata';
               video.className = 'w-full h-full object-contain bg-black';
               previewBox.appendChild(video);
             } else {
               const img = document.createElement('img');
-              img.src = url;
+              if (url) img.setAttribute('src', url);
               img.alt = m.name || 'Attachment';
               img.className = 'w-full h-full object-cover cursor-pointer group-hover:scale-105 transition-transform duration-300 opacity-95 group-hover:opacity-100';
               const labelText = m.label || m.name || '';
