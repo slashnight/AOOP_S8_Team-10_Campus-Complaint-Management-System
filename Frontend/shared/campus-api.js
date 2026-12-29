@@ -583,17 +583,18 @@
 
     regForm.onsubmit = async (e) => {
       e.preventDefault();
+      const nameEl = document.getElementById('cr-reg-name');
       const emailEl = document.getElementById('cr-reg-email');
       const rollEl = document.getElementById('cr-reg-roll');
       const phoneEl = document.getElementById('cr-reg-phone');
-      [emailEl, rollEl, phoneEl].forEach((el) => { if (el) el.style.borderColor = ''; });
+      [nameEl, emailEl, rollEl, phoneEl].forEach((el) => { if (el) el.style.borderColor = ''; });
       const emailVal = emailEl.value.trim();
       const rollVal = rollEl.value.trim();
       try {
         const data = await apiFetch('/auth/register', {
           method: 'POST',
           body: JSON.stringify({
-            name: document.getElementById('cr-reg-name').value,
+            name: nameEl.value,
             rollNumber: rollVal,
             branch: document.getElementById('cr-reg-branch').value,
             department: document.getElementById('cr-reg-dept').value,
@@ -608,6 +609,7 @@
         showMfa(data);
       } catch (err) {
         if (err && err.details) {
+          if (err.details.name && nameEl) nameEl.style.borderColor = '#ffb4ab';
           if (err.details.rollNumber && rollEl) rollEl.style.borderColor = '#ffb4ab';
           if (err.details.collegeEmail && emailEl) emailEl.style.borderColor = '#ffb4ab';
           if (err.details.phoneNumber && phoneEl) phoneEl.style.borderColor = '#ffb4ab';

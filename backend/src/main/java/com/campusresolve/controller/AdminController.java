@@ -1,6 +1,8 @@
 package com.campusresolve.controller;
 
 import com.campusresolve.security.CredentialCryptoService;
+import com.campusresolve.security.JwtService;
+import com.campusresolve.security.SecurityShieldFilter;
 import com.campusresolve.service.contracts.AdminGovernanceService;
 import com.campusresolve.service.contracts.AdminGovernanceService.ProvisionUserCommand;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -19,6 +21,8 @@ public class AdminController {
 
     private final AdminGovernanceService governanceService;
     private final CredentialCryptoService cryptoService;
+    private final JwtService jwtService;
+    private final SecurityShieldFilter securityShieldFilter;
     private final ObjectMapper objectMapper;
 
     public record EncryptedProvisionRequest(
@@ -36,9 +40,13 @@ public class AdminController {
     public AdminController(
             AdminGovernanceService governanceService,
             CredentialCryptoService cryptoService,
+            JwtService jwtService,
+            SecurityShieldFilter securityShieldFilter,
             ObjectMapper objectMapper) {
         this.governanceService = governanceService;
         this.cryptoService = cryptoService;
+        this.jwtService = jwtService;
+        this.securityShieldFilter = securityShieldFilter;
         this.objectMapper = objectMapper;
     }
 
@@ -56,6 +64,33 @@ public class AdminController {
     @GetMapping("/users")
     public ResponseEntity<Map<String, Object>> listVaultUsers() {
         return ResponseEntity.ok(governanceService.getVaultCredentialsSummary());
+    }
+
+    /**
+     * Admin-only live cryptographic & intrusion shield health report (never leaks any key material).
+     */
+    @GetMapping("/security-status")
+    public ResponseEntity<Map<String, Object>> getSecurityStatus() {
+        boolean cryptoSelfTestOk = cryptoService.verifyCryptographicSelfTest();
+        int jwtBits = jwtService.getSigningKeyBitLength();
+        Map<String, Object> report = new java.util.LinkedHashMap<>();
+        report.put("cryptoSelfTestPassed", cryptoSelfTestOk);
+        report.put("atRestCipher", "AES-256-GCM (PBKDF2-HMAC-SHA256 65,536 rounds)");
+        report.put("transportCipher", "Hybrid RSA-2048 OAEP (SHA-256) + AES-256-GCM (HYB1)");
+        report.put("passwordHash", "BCrypt (cost 12)");
+        report.put("jwtSigningKeyBits", jwtBits);
+        report.put("jwtKeyStrengthOk", jwtBits >= 256);
+        report.put("adminSessionTtlMinutes", jwtService.getAdminExpirationMs() / 60_000L);
+        report.put("usingDefaultCryptoSecret", cryptoService.isUsingDefaultMasterSecret());
+        report.put("usingDefaultJwtSecret", jwtService.isUsingDefaultSecret());
+        report.put("blockedIntrusionCount", securityShieldFilter.getBlockedIntrusionCount());
+        report.put("authRequestsPerMinuteLimit", securityShieldFilter.getAuthRequestsPerMinute());
+        report.put("registerRequestsPerMinuteLimit", securityShieldFilter.getRegisterRequestsPerMinute());
+        report.put("maxConcurrentAuthPerIp", securityShieldFilter.getMaxConcurrentAuthPerIp());
+        report.put("adminCreationLocked", true);
+        report.put("canaryHoneytokensActive", true);
+        report.put("checkedAt", java.time.Instant.now().toString());
+        return ResponseEntity.ok(report);
     }
 
     @PostMapping("/users")

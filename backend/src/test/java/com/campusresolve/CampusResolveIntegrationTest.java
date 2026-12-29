@@ -234,52 +234,71 @@ class CampusResolveIntegrationTest {
                         .getContentAsString()
         ).get("accessToken").asText();
 
-        // 1. Duplicate College Mail across roles (Teacher -> Student) MUST be rejected with specific field error
+        // 1. Cross-role isolation: SAME Name, ID, Email, and Phone in STUDENT portal is ALLOWED (separate role database)
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "name": "Duplicate Email User",
-                                  "rollNumber": "STU-UNIQUE-901",
+                                  "name": "Prof. Marcus",
+                                  "rollNumber": "FAC-0003",
                                   "branch": "Computer Science",
                                   "department": "School of Computing",
                                   "collegeEmail": "marcus.teacher@college.edu",
-                                  "phoneNumber": "9111122222",
+                                  "phoneNumber": "9876500003",
                                   "password": "StudentPass123",
                                   "confirmPassword": "StudentPass123",
                                   "role": "STUDENT"
                                 }
                                 """))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.errorCode").value("CREDENTIAL_ALREADY_IN_USE"))
-                .andExpect(jsonPath("$.details.collegeEmail").value("College Mail 'marcus.teacher@college.edu' is already in use."));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mfaRequired").value(true));
 
-        // 2. Duplicate Roll Number / ID (including encrypted COMPLAINT_STAFF ID "0003" & Teacher "FAC-0003") MUST be rejected
+        // 2. Duplicate College Mail within the SAME role (TEACHER -> TEACHER) MUST be rejected with specific field error
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "name": "Duplicate Roll User",
-                                  "rollNumber": "0003",
+                                  "name": "Duplicate Email Teacher",
+                                  "rollNumber": "FAC-UNIQUE-901",
+                                  "branch": "Computer Science",
+                                  "department": "Faculty of Computing",
+                                  "collegeEmail": "marcus.teacher@college.edu",
+                                  "phoneNumber": "9111122222",
+                                  "password": "TeacherPass123",
+                                  "confirmPassword": "TeacherPass123",
+                                  "role": "TEACHER"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("CREDENTIAL_ALREADY_IN_USE"))
+                .andExpect(jsonPath("$.details.collegeEmail").value("College Mail 'marcus.teacher@college.edu' is already in use in the TEACHER portal."));
+
+        // 3. Duplicate Faculty ID within the SAME role (TEACHER -> TEACHER) MUST be rejected
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Duplicate ID Teacher",
+                                  "rollNumber": "FAC-0003",
                                   "branch": "Hyderabad",
                                   "department": "CSE",
                                   "collegeEmail": "unique.roll.test@college.edu",
                                   "phoneNumber": "9111133333",
-                                  "password": "StudentPass123",
-                                  "confirmPassword": "StudentPass123",
-                                  "role": "STUDENT"
+                                  "password": "TeacherPass123",
+                                  "confirmPassword": "TeacherPass123",
+                                  "role": "TEACHER"
                                 }
                                 """))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value("CREDENTIAL_ALREADY_IN_USE"))
-                .andExpect(jsonPath("$.details.rollNumber").value("Roll Number '0003' is already in use."));
+                .andExpect(jsonPath("$.details.rollNumber").value("Faculty ID / Roll Number 'FAC-0003' is already in use in the TEACHER portal."));
 
-        // 3. Duplicate Phone Number (even with spaces/formatting) MUST be rejected with specific phone error
+        // 4. Duplicate Phone Number within the SAME role (even with spaces/formatting) MUST be rejected
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "name": "Duplicate Phone User",
+                                  "name": "Duplicate Phone Teacher",
                                   "rollNumber": "FAC-UNIQUE-902",
                                   "branch": "ECE",
                                   "department": "Electronics",
@@ -292,22 +311,42 @@ class CampusResolveIntegrationTest {
                                 """))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value("CREDENTIAL_ALREADY_IN_USE"))
-                .andExpect(jsonPath("$.details.phoneNumber").value("Phone Number '98765 00003' is already in use."));
+                .andExpect(jsonPath("$.details.phoneNumber").value("Phone Number '98765 00003' is already in use in the TEACHER portal."));
 
-        // 4. Register a distinct second user, then verify Profile update rejects changing phone to an already-used phone
+        // 5. Duplicate Full Name within the SAME role (case-insensitive & collapsed whitespace) MUST be rejected
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "name": "Distinct Student",
-                                  "rollNumber": "STU-DIST-777",
+                                  "name": "prof.   marcus",
+                                  "rollNumber": "FAC-NAME-903",
+                                  "branch": "CSE",
+                                  "department": "Computing",
+                                  "collegeEmail": "unique.name.test@college.edu",
+                                  "phoneNumber": "9111144444",
+                                  "password": "TeacherPass123",
+                                  "confirmPassword": "TeacherPass123",
+                                  "role": "TEACHER"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("CREDENTIAL_ALREADY_IN_USE"))
+                .andExpect(jsonPath("$.details.name").value("Full Name 'prof.   marcus' is already in use in the TEACHER portal."));
+
+        // 6. Register a distinct second TEACHER, then verify Profile update rejects changing phone to an already-used TEACHER phone
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Distinct Faculty",
+                                  "rollNumber": "FAC-DIST-777",
                                   "branch": "CSE",
                                   "department": "Computing",
                                   "collegeEmail": "distinct777@college.edu",
                                   "phoneNumber": "9444455555",
-                                  "password": "StudentPass123",
-                                  "confirmPassword": "StudentPass123",
-                                  "role": "STUDENT"
+                                  "password": "TeacherPass123",
+                                  "confirmPassword": "TeacherPass123",
+                                  "role": "TEACHER"
                                 }
                                 """))
                 .andExpect(status().isOk());
@@ -322,7 +361,7 @@ class CampusResolveIntegrationTest {
                                 """))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value("CREDENTIAL_ALREADY_IN_USE"))
-                .andExpect(jsonPath("$.details.phoneNumber").value("Phone Number '9444455555' is already in use."));
+                .andExpect(jsonPath("$.details.phoneNumber").value("Phone Number '9444455555' is already in use in the TEACHER portal."));
     }
 
     @Test
@@ -814,15 +853,15 @@ class CampusResolveIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.branch").value("Chennai"));
 
-        // 1b. Attempting to provision another staff/user with the same ID ("0099") or Email ("chennai-ops@campus.local") MUST be rejected (409)
+        // 1b. Attempting to provision another COMPLAINT_STAFF with the same ID ("0099") or Email ("chennai-ops@campus.local") MUST be rejected (409)
         mockMvc.perform(post("/api/admin/users")
                         .header("Authorization", "Bearer " + adminJwt)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("encryptedPayload", staffProvEnc))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value("CREDENTIAL_ALREADY_IN_USE"))
-                .andExpect(jsonPath("$.details.rollNumber").value("Staff ID No '0099' is already in use."))
-                .andExpect(jsonPath("$.details.collegeEmail").value("Email 'chennai-ops@campus.local' is already in use."));
+                .andExpect(jsonPath("$.details.rollNumber").value("Staff ID No '0099' is already in use in the COMPLAINT STAFF portal."))
+                .andExpect(jsonPath("$.details.collegeEmail").value("Email 'chennai-ops@campus.local' is already in use in the COMPLAINT STAFF portal."));
 
         // 2. Attempting to create ADMIN or ADMIN_TOKEN credentials via /api/admin/users MUST be strictly forbidden (no backdoor)
         for (String forbiddenType : List.of("ADMIN", "ADMIN_TOKEN")) {

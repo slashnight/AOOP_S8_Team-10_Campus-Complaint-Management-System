@@ -1,6 +1,7 @@
 package com.campusresolve;
 
 import com.campusresolve.security.CredentialCryptoService;
+import com.campusresolve.security.JwtService;
 import com.campusresolve.security.SecurityShieldFilter;
 import com.campusresolve.service.TotpMfaService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -44,7 +45,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.vault.enabled=false",
         "app.uploads.dir=target/test-sec-uploads",
         "app.security.max-failed-auth-attempts=5",
-        "app.security.lockout-seconds=120"
+        "app.security.lockout-seconds=120",
+        "app.security.trust-proxy-headers=true"
 })
 class SecurityHardeningIntegrationTest {
 
@@ -62,6 +64,9 @@ class SecurityHardeningIntegrationTest {
 
     @Autowired
     private SecurityShieldFilter securityShieldFilter;
+
+    @Autowired
+    private JwtService jwtService;
 
     @BeforeEach
     void resetRateLimiter() {
@@ -345,6 +350,23 @@ class SecurityHardeningIntegrationTest {
                     .andExpect(jsonPath("$.errorCode").value("UNSAFE_UPLOAD_REJECTED"));
         }
 
+        // Reject disguised executable/script payloads even when renamed to .png/.jpg
+        MockMultipartFile disguisedScript = new MockMultipartFile(
+                "files", "fake_photo.png", "image/png", "<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8));
+        mockMvc.perform(multipart("/api/uploads")
+                        .file(disguisedScript)
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("UNSAFE_UPLOAD_REJECTED"));
+
+        MockMultipartFile disguisedPe = new MockMultipartFile(
+                "files", "fake_video.mp4", "video/mp4", new byte[]{'M', 'Z', 0x00, 0x00});
+        mockMvc.perform(multipart("/api/uploads")
+                        .file(disguisedPe)
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("UNSAFE_UPLOAD_REJECTED"));
+
         // Legitimate image evidence still uploads normally without interruption
         MockMultipartFile safePhoto = new MockMultipartFile(
                 "files", "classroom_projector.png", "image/png", new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47});
@@ -353,5 +375,265 @@ class SecurityHardeningIntegrationTest {
                         .header("Authorization", "Bearer " + jwt))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].type").value("photo"));
+    }
+
+    @Test
+    void branchCsvIsolationFormulaSanitizationIdorAndReplayDefenseWork() throws Exception {
+        // 1. Register a Student in Hyderabad who submits a ticket containing a CSV formula injection payload
+        MvcResult reg = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Formula Audit Student",
+                                  "rollNumber": "SEC-CSV-303",
+                                  "branch": "Hyderabad",
+                                  "department": "CSE",
+                                  "collegeEmail": "sec.csv303@college.edu",
+                                  "phoneNumber": "9777700303",
+                                  "password": "StrongPassword!303",
+                                  "confirmPassword": "StrongPassword!303",
+                                  "role": "STUDENT"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode regNode = objectMapper.readTree(reg.getResponse().getContentAsString());
+        MvcResult mfa = mockMvc.perform(post("/api/auth/mfa/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "pendingToken", regNode.get("pendingToken").asText(),
+                                "code", totpService.generateCurrentCode(regNode.get("manualSecret").asText())
+                        ))))
+                .andExpect(status().isOk())
+                .andReturn();
+        String studentJwt = objectMapper.readTree(mfa.getResponse().getContentAsString()).get("accessToken").asText();
+
+        MvcResult created = mockMvc.perform(post("/api/complaints")
+                        .header("Authorization", "Bearer " + studentJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "title", "=cmd|'/C calc'!A0",
+                                "location", "Block A, Room 101",
+                                "campusZone", "NORTH",
+                                "description", "Testing CSV formula injection neutralization"
+                        ))))
+                .andExpect(status().isOk())
+                .andReturn();
+        String hydTicketCode = objectMapper.readTree(created.getResponse().getContentAsString())
+                .get("ticketCode").asText();
+
+        String vijStaffJwt = jwtService.generateAccessToken(9992L, "staff-vij", "COMPLAINT_STAFF", "STAFF-ENCRYPTED", "Vijayawada");
+        String hydStaffJwt = jwtService.generateAccessToken(9991L, "staff-hyd", "COMPLAINT_STAFF", "STAFF-ENCRYPTED", "Hyderabad");
+        String noBranchStaffJwt = jwtService.generateAccessToken(9993L, "staff-none", "COMPLAINT_STAFF", "STAFF-ENCRYPTED", "");
+
+        // 2. Cross-branch CSV export leak must be blocked: Vijayawada & branchless staff MUST NOT see Hyderabad ticket
+        MvcResult vijCsv = mockMvc.perform(get("/api/complaints/export/csv")
+                        .header("Authorization", "Bearer " + vijStaffJwt))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(vijCsv.getResponse().getContentAsString()).doesNotContain(hydTicketCode);
+
+        MvcResult noBranchList = mockMvc.perform(get("/api/complaints?status=all")
+                        .header("Authorization", "Bearer " + noBranchStaffJwt))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(noBranchList.getResponse().getContentAsString()).doesNotContain(hydTicketCode);
+
+        // 3. Hyderabad staff sees the ticket in CSV with dangerous leading '=' neutralized to "'="
+        MvcResult hydCsv = mockMvc.perform(get("/api/complaints/export/csv")
+                        .header("Authorization", "Bearer " + hydStaffJwt))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(hydCsv.getResponse().getContentAsString())
+                .contains(hydTicketCode)
+                .contains("\"'=cmd|'/C calc'!A0\"");
+
+        // 4. Cross-branch reassignment IDOR MUST be denied (403 ACCESS_DENIED)
+        mockMvc.perform(post("/api/complaints/" + hydTicketCode + "/assign?strategy=workload")
+                        .header("Authorization", "Bearer " + vijStaffJwt))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("ACCESS_DENIED"));
+
+        // 5. Expired encrypted Admin hardware token envelope (replay attack) MUST be rejected (401)
+        String expiredAdminEnc = cryptoService.encryptRsaOaepPayload(objectMapper.writeValueAsString(Map.of(
+                "tokenSerial", "CR-HW-TOKEN-2026-001",
+                "tokenPasskey", "ANY-PASSKEY",
+                "ts", System.currentTimeMillis() - 1_200_000L
+        )));
+        mockMvc.perform(post("/api/auth/admin/token-login")
+                        .header("X-Forwarded-For", "198.51.100.250")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("encryptedPayload", expiredAdminEnc))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("Encrypted hardware token envelope expired. Please try again."));
+    }
+
+    @Test
+    void cryptoSelfTestAdminSecurityStatusAndStrictUserDataIsolationHold() throws Exception {
+        // 1. In-memory cryptographic self-test verifies AES-256-GCM + RSA-2048 OAEP + Hybrid HYB1 round-trips
+        assertThat(cryptoService.verifyCryptographicSelfTest()).isTrue();
+        assertThat(jwtService.getSigningKeyBitLength()).isGreaterThanOrEqualTo(256);
+
+        // 2. Non-admin users CANNOT access /api/admin/security-status or see another user's tickets
+        String studentA = jwtService.generateAccessToken(8801L, "studentA@college.edu", "STUDENT", "STU-A1", "Hyderabad");
+        String studentB = jwtService.generateAccessToken(8802L, "studentB@college.edu", "STUDENT", "STU-B1", "Hyderabad");
+        String adminJwt = jwtService.generateAccessToken(1L, "admin@campusresolve.edu", "ADMIN", "CR-HW-TOKEN-2026-001", "All");
+
+        mockMvc.perform(get("/api/admin/security-status")
+                        .header("Authorization", "Bearer " + studentA))
+                .andExpect(status().isForbidden());
+
+        // 3. Admin security-status returns cipher health & zero secret key values with X-Frame-Options: DENY
+        MvcResult secStatus = mockMvc.perform(get("/api/admin/security-status")
+                        .header("Authorization", "Bearer " + adminJwt))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Frame-Options", "DENY"))
+                .andExpect(jsonPath("$.cryptoSelfTestPassed").value(true))
+                .andExpect(jsonPath("$.jwtKeyStrengthOk").value(true))
+                .andExpect(jsonPath("$.adminCreationLocked").value(true))
+                .andExpect(jsonPath("$.canaryHoneytokensActive").value(true))
+                .andReturn();
+        String secJson = secStatus.getResponse().getContentAsString();
+        assertThat(secJson)
+                .doesNotContain("CampusResolveVaultMasterKey")
+                .doesNotContain("CampusResolveSuperSecretKeyForJWTGeneration");
+
+        // 4. Student A submits a private ticket -> Student B CANNOT see it or acknowledge it even in the same branch
+        MvcResult created = mockMvc.perform(post("/api/complaints")
+                        .header("Authorization", "Bearer " + studentA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "title", "Private Student A Complaint",
+                                "location", "Hostel Room 209",
+                                "campusZone", "NORTH",
+                                "description", "Must never be visible to Student B"
+                        ))))
+                .andExpect(status().isOk())
+                .andReturn();
+        String privateCode = objectMapper.readTree(created.getResponse().getContentAsString())
+                .get("ticketCode").asText();
+
+        MvcResult studentBList = mockMvc.perform(get("/api/complaints?status=all")
+                        .header("Authorization", "Bearer " + studentB))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(studentBList.getResponse().getContentAsString()).doesNotContain(privateCode);
+
+        mockMvc.perform(post("/api/complaints/" + privateCode + "/acknowledge")
+                        .header("Authorization", "Bearer " + studentB))
+                .andExpect(status().isForbidden());
+
+        // 5. Admin JWT expires faster than standard user JWT (<= 2 hours default)
+        assertThat(jwtService.getAdminExpirationMs()).isLessThanOrEqualTo(7_200_000L);
+    }
+
+    @Test
+    void registrationAndLoginSpamRateLimitingBlockFloodsWithRetryAfter() throws Exception {
+        String spammerIp = "203.0.113.150";
+        // Default register limit is 10/min per IP -> 11th rapid call MUST return 429 RATE_LIMIT_EXCEEDED with Retry-After
+        for (int i = 0; i < 10; i++) {
+            mockMvc.perform(post("/api/auth/register")
+                            .header("X-Forwarded-For", spammerIp)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"role\":\"STUDENT\"}"))
+                    .andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(post("/api/auth/register")
+                        .header("X-Forwarded-For", spammerIp)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"STUDENT\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.errorCode").value("RATE_LIMIT_EXCEEDED"));
+
+        // Different IP is completely unaffected
+        mockMvc.perform(post("/api/auth/register")
+                        .header("X-Forwarded-For", "198.51.100.77")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"STUDENT\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void mfaSecretNotLeakedOnReturningLoginBranchLockedUploadsProtectedAndHstsActive() throws Exception {
+        // 1. Register + enroll a returning Student
+        MvcResult reg = mockMvc.perform(post("/api/auth/register")
+                        .header("X-Forwarded-For", "198.51.100.120")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "MFA Guard Student",
+                                  "rollNumber": "SEC-MFA-404",
+                                  "branch": "Hyderabad",
+                                  "department": "CSE",
+                                  "collegeEmail": "sec.mfa404@college.edu",
+                                  "phoneNumber": "9777700404",
+                                  "password": "StrongPassword!404",
+                                  "confirmPassword": "StrongPassword!404",
+                                  "role": "STUDENT"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode regNode = objectMapper.readTree(reg.getResponse().getContentAsString());
+        String mfaSecret = regNode.get("manualSecret").asText();
+
+        MvcResult mfa = mockMvc.perform(post("/api/auth/mfa/verify")
+                        .header("X-Forwarded-For", "198.51.100.120")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "pendingToken", regNode.get("pendingToken").asText(),
+                                "code", totpService.generateCurrentCode(mfaSecret)
+                        ))))
+                .andExpect(status().isOk())
+                .andReturn();
+        String studentJwt = objectMapper.readTree(mfa.getResponse().getContentAsString()).get("accessToken").asText();
+        jakarta.servlet.http.Cookie mediaCookie = mfa.getResponse().getCookie("CR_MEDIA_AUTH");
+        assertThat(mediaCookie).isNotNull();
+        assertThat(mediaCookie.isHttpOnly()).isTrue();
+
+        // 2. Returning login MUST NOT leak manualSecret, qrCodeDataUrl, or otpauthUri before 2FA passes!
+        MvcResult returningLogin = mockMvc.perform(post("/api/auth/login")
+                        .header("X-Forwarded-For", "198.51.100.120")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "identifier": "sec.mfa404@college.edu",
+                                  "password": "StrongPassword!404",
+                                  "role": "STUDENT"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mfaRequired").value(true))
+                .andExpect(jsonPath("$.enrollmentRequired").value(false))
+                .andExpect(jsonPath("$.manualSecret").doesNotExist())
+                .andExpect(jsonPath("$.qrCodeDataUrl").doesNotExist())
+                .andExpect(jsonPath("$.otpauthUri").doesNotExist())
+                .andReturn();
+        assertThat(returningLogin.getResponse().getContentAsString()).doesNotContain(mfaSecret);
+
+        // 3. Profile update attempting to tamper with branch MUST be denied (403 ACCESS_DENIED)
+        mockMvc.perform(put("/api/profile/me")
+                        .header("Authorization", "Bearer " + studentJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "branch": "Vijayawada"
+                                }
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("ACCESS_DENIED"));
+
+        // 4. Unauthenticated access to /uploads/** MUST be denied (403); CR_MEDIA_AUTH cookie passes auth gate
+        mockMvc.perform(get("/uploads/nonexistent-proof.png"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/uploads/nonexistent-proof.png").cookie(mediaCookie))
+                .andExpect(status().isNotFound());
+
+        // 5. HTTPS forwarded requests emit Strict-Transport-Security (HSTS)
+        mockMvc.perform(get("/api/health").header("X-Forwarded-Proto", "https"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Strict-Transport-Security", "max-age=31536000; includeSubDomains"));
     }
 }

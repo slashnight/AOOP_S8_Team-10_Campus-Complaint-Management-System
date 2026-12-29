@@ -15,6 +15,7 @@ import java.io.ByteArrayOutputStream;
 import java.net.URLEncoder;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
@@ -32,8 +33,8 @@ public class TotpMfaService {
     private static final int SECRET_BYTE_LENGTH = 20;
     private static final int TIME_STEP_SECONDS = 30;
     private static final int CODE_DIGITS = 6;
-    // Allow +-10 steps (+-5 minutes) to tolerate phone vs PC clock drift
-    private static final int ALLOWED_TIME_STEP_DRIFT = 10;
+    // Allow +-4 steps (+-2 minutes) to tolerate minor clock drift while limiting brute-force window
+    private static final int ALLOWED_TIME_STEP_DRIFT = 4;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     @Value("${app.mfa.issuer:CampusResolve}")
@@ -92,13 +93,15 @@ public class TotpMfaService {
             return false;
         }
         long currentBucket = Instant.now().getEpochSecond() / TIME_STEP_SECONDS;
+        byte[] candidateBytes = code.getBytes(StandardCharsets.UTF_8);
+        boolean matched = false;
         for (long offset = -ALLOWED_TIME_STEP_DRIFT; offset <= ALLOWED_TIME_STEP_DRIFT; offset++) {
             String expected = generateTotpForBucket(base32Secret, currentBucket + offset);
-            if (expected.equals(code)) {
-                return true;
+            if (MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), candidateBytes)) {
+                matched = true;
             }
         }
-        return false;
+        return matched;
     }
 
     public String generateCurrentCode(String base32Secret) {

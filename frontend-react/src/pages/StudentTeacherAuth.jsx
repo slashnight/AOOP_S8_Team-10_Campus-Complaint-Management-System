@@ -212,10 +212,21 @@ export default function StudentTeacherAuth({ role }) {
                         type="text"
                         required
                         value={regForm.name}
-                        onChange={(e) => setRegForm({ ...regForm, name: e.target.value })}
+                        onChange={(e) => {
+                          setRegForm({ ...regForm, name: e.target.value });
+                          if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: undefined }));
+                        }}
                         placeholder={isStudent ? 'Aarav Sharma' : 'Prof. Marcus Miller'}
-                        className="w-full bg-surface-container-high text-on-surface px-3.5 py-2.5 rounded-xl border border-outline-variant/40 focus:border-primary outline-none text-sm"
+                        className={`w-full bg-surface-container-high text-on-surface px-3.5 py-2.5 rounded-xl border outline-none text-sm ${
+                          fieldErrors.name ? 'border-error ring-1 ring-error/40' : 'border-outline-variant/40 focus:border-primary'
+                        }`}
                       />
+                      {fieldErrors.name && (
+                        <p className="mt-1 text-xs text-error flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[14px]">error</span>
+                          <span>{fieldErrors.name}</span>
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-xs text-on-surface-variant mb-1">

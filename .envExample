@@ -16,13 +16,26 @@ AI_PROVIDER=auto
 AI_MODEL=gemini-2.5-flash
 
 # ----------------------------------------------------------------------------
-# 2. Spring Boot Server & JWT Security
+# 2. Spring Boot Server, JWT & Admin Hardening
 # ----------------------------------------------------------------------------
 SERVER_PORT=8080
 JWT_SECRET=replace_with_at_least_32_characters_random_256_bit_jwt_secret
 JWT_EXPIRATION_MS=86400000
+JWT_ADMIN_EXPIRATION_MS=7200000
 JWT_MFA_PENDING_EXPIRATION_MS=600000
 MFA_ISSUER=CampusResolve
+# Comma-separated allowed origins (set to your Vercel URL in production, e.g. https://your-app.vercel.app)
+CORS_ALLOWED_ORIGINS=*
+# Optional comma-separated IP allowlist for Admin portal & token login (leave blank to allow any IP)
+ADMIN_ALLOWED_IPS=
+MAX_FAILED_AUTH_ATTEMPTS=8
+MAX_ADMIN_FAILED_ATTEMPTS=5
+LOCKOUT_SECONDS=300
+AUTH_REQUESTS_PER_MINUTE=25
+REGISTER_REQUESTS_PER_MINUTE=10
+MAX_CONCURRENT_AUTH_PER_IP=4
+TRUST_PROXY_HEADERS=false
+REQUIRE_CUSTOM_SECRETS=false
 
 # ----------------------------------------------------------------------------
 # 3. Encrypted Complaint Staff Vault (AES-256-GCM + Salted BCrypt-12)

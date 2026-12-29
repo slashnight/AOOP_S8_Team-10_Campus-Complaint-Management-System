@@ -6,6 +6,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -65,7 +67,13 @@ public class UploadController {
             }
 
             String safeName = original.replaceAll("[^a-zA-Z0-9._-]", "_");
-            String storedName = UUID.randomUUID().toString().substring(0, 8) + "_" + safeName;
+            if (hasDangerousContentPrefix(file)) {
+                return ResponseEntity.badRequest().body(Map.of(
+                        "errorCode", "UNSAFE_UPLOAD_REJECTED",
+                        "error", "File content rejected: executable or script signatures are not permitted inside media uploads."
+                ));
+            }
+            String storedName = UUID.randomUUID().toString().replace("-", "") + "_" + safeName;
             Path target = uploadDir.resolve(storedName).normalize();
             if (!target.startsWith(uploadDir)) {
                 return ResponseEntity.badRequest().body(Map.of("error", "Invalid upload target path."));
@@ -99,5 +107,31 @@ public class UploadController {
         }
 
         return ResponseEntity.ok(uploaded);
+    }
+
+    /**
+     * Rejects disguised scripts, HTML/SVG XSS payloads, and native executable headers even when renamed to .png/.jpg/.mp4.
+     */
+    private boolean hasDangerousContentPrefix(MultipartFile file) throws IOException {
+        byte[] header = new byte[64];
+        int read;
+        try (InputStream in = file.getInputStream()) {
+            read = in.read(header);
+        }
+        if (read <= 0) return false;
+        // Windows PE executable ("MZ") or Linux ELF ("\x7FELF")
+        if (read >= 2 && header[0] == 'M' && header[1] == 'Z') return true;
+        if (read >= 4 && header[0] == 0x7F && header[1] == 'E' && header[2] == 'L' && header[3] == 'F') return true;
+        // Shell script shebang ("#!")
+        if (read >= 2 && header[0] == '#' && header[1] == '!') return true;
+        // Active markup / script payloads disguised as image/video
+        String prefix = new String(header, 0, read, StandardCharsets.ISO_8859_1).trim().toLowerCase(Locale.ROOT);
+        return prefix.startsWith("<script")
+                || prefix.startsWith("<?php")
+                || prefix.startsWith("<html")
+                || prefix.startsWith("<!doctype html")
+                || prefix.startsWith("<svg")
+                || prefix.startsWith("<%")
+                || prefix.startsWith("<?jsp");
     }
 }

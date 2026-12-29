@@ -112,10 +112,10 @@ flowchart TD
 
 ## 2. Authentication, Uniqueness, Branch Isolation & Security Flows
 
-### 2.1 Global Non-Admin Credential Uniqueness + TOTP QR MFA (`STUDENT` & `TEACHER`)
+### 2.1 Per-Role Credential Uniqueness + TOTP QR MFA (`STUDENT` & `TEACHER`)
 
-- **Global Encrypted-Database Uniqueness**: Whenever a user registers on `/students` or `/teachers`, updates their profile phone number (`/api/profile/me`), or is provisioned via `npm run vault:add-user`, `CredentialUniquenessValidator` inspects all non-Admin accounts (`STUDENT`, `TEACHER`, and decrypted `ENCv1:...` `COMPLAINT_STAFF` records). If `Roll Number / ID`, `College Mail / Email`, or `Phone Number` matches any existing non-Admin user, `DuplicateCredentialException` aborts the transaction with `409 CREDENTIAL_ALREADY_IN_USE` and field-specific conflict details (`details.rollNumber`, `details.collegeEmail`, `details.phoneNumber`), highlighting the exact conflicting input box(es) in red on the UI.
-- **Role-Isolated TOTP Issuers & Sessions**: Students receive `CampusResolve-Student` QR codes (`campusresolve_session_STUDENT`); Teachers receive `CampusResolve-Teacher` QR codes (`campusresolve_session_TEACHER`).
+- **Strict Per-Role Encrypted-Database Uniqueness**: Whenever a user registers on `/students` or `/teachers`, updates their profile name/phone (`/api/profile/me`), or is provisioned via `npm run vault:add-user`, `CredentialUniquenessValidator` inspects **only accounts sharing the same role** (`STUDENT ↔ STUDENT`, `TEACHER ↔ TEACHER`, or `COMPLAINT_STAFF ↔ COMPLAINT_STAFF`). If `Full Name` (case-insensitive, collapsed spaces), `Roll Number / Faculty ID / Staff ID No`, `College Mail / Email`, or `Phone Number` matches another user in that same role, `DuplicateCredentialException` aborts the transaction with `409 CREDENTIAL_ALREADY_IN_USE` and field-specific conflict details (`details.name`, `details.rollNumber`, `details.collegeEmail`, `details.phoneNumber`), highlighting the exact conflicting input box(es) in red on the UI. Cross-role databases remain completely independent so Student, Teacher, and Staff credentials do not collide.
+- **Role-Isolated TOTP Issuers & Sessions**: Students receive `CampusResolve-Student` QR codes (`campusresolve_session_STUDENT`); Teachers receive `CampusResolve-Teacher` QR codes (`campusresolve_session_TEACHER`). TOTP verification uses constant-time `MessageDigest.isEqual` with a `±2 min` (`±4` steps) clock-drift window.
 
 ```mermaid
 sequenceDiagram
@@ -130,13 +130,14 @@ sequenceDiagram
 
     User->>UI: Submit Registration (Name, Roll/ID, Branch, Dept, Email, Phone, Password)
     UI->>Shield: POST /api/auth/register
-    Shield->>Auth: Passed URI/Canary checks
-    Auth->>Uniq: validateForRole(role, roll, email, phone, null)
-    Uniq->>DB: Read & decrypt non-Admin accounts in memory
-    alt Duplicate Roll/ID, College Mail, or Phone found
-        Uniq-->>UI: 409 CREDENTIAL_ALREADY_IN_USE + details{field: "... already in use."}
+    Shield->>Shield: Check rate limit (10/min), concurrency (4), canary keys
+    Shield->>Auth: Allowed
+    Auth->>Uniq: validateForRole(role, name, roll, email, phone, null)
+    Uniq->>DB: Read & decrypt accounts of SAME role only
+    alt Duplicate Name, Roll/ID, College Mail, or Phone in same role
+        Uniq-->>UI: 409 CREDENTIAL_ALREADY_IN_USE + details{field: "... already in use in the <ROLE> portal."}
         UI->>User: Highlight exact conflicting input field(s) in red
-    else All credentials unique
+    else All credentials unique within role
         Auth->>TOTP: generateSecret() + buildOtpAuthUri() + generateQrCodeDataUrl()
         Auth->>DB: Save UserAccount (BCrypt-12 passwordHash, AES-GCM mfaSecret) + sync vault
         Auth-->>UI: pendingToken + QR Code Data URL
@@ -317,6 +318,7 @@ erDiagram
 | `POST` | `/api/admin/audit` | `ADMIN` | Generates a timestamped compliance verification snapshot |
 | `GET` | `/api/admin/users` | `ADMIN` | Returns non-Admin credential counts & decrypted summary table for `vault:list-users` |
 | `POST` | `/api/admin/users` | `ADMIN` | Provisions encrypted `COMPLAINT_STAFF`, `TEACHER`, or `STUDENT` via Hybrid RSA-OAEP (`ADMIN` creation strictly blocked `403`) |
+| `GET` | `/api/admin/security-status` | `ADMIN` | Live cryptographic self-test report (`AES-256-GCM`, `RSA-2048 OAEP`, `HYB1`), JWT bit strength, default-secret warning flags, active rate-limit config, and blocked intrusion count (zero key material exposed) |
 
 ---
 
@@ -392,6 +394,9 @@ Campus-Complaint-Management-System/
 ├── .env                                    # [Git-Ignored] Local environment secrets, AES/JWT keys & encrypted staff ciphertexts
 ├── .envExample                             # Safe template documenting all environment variables
 ├── .gitignore                              # Git security rules blocking .env*, *.token, backend/data/, backend/uploads/, target/, dist/
+├── .dockerignore                           # Excludes .env*, *.token, backend/data/, uploads/, target/, dist/ from Docker builds
+├── docker-compose.yml                      # Full-stack Compose orchestration (backend + frontend + optional postgres profile)
+├── vercel.json                             # Root Vercel Vite build config, SPA/dashboard rewrites & security headers
 ├── admin-physical-pass.token               # [Git-Ignored] Local physical hardware token pass JSON for Admin login & live CLI auth
 ├── package.json                            # Root npm command runner (dev, build, vault:add-user, vault:*-users, security:test)
 ├── start-local.ps1                         # Windows PowerShell launcher starting Backend + Frontend in separate consoles
@@ -423,6 +428,9 @@ Campus-Complaint-Management-System/
 │   ├── package.json                        # React 18, React Router 6, Tailwind CSS 3 & Vite 6 dependencies
 │   ├── package-lock.json                   # Deterministic npm dependency lockfile for frontend-react
 │   ├── vite.config.js                      # Loads root .env, mounts ../Frontend as publicDir, proxies /api & /uploads to :8080
+│   ├── Dockerfile                          # Multi-stage Node 20 build + Nginx Alpine runtime serving React & Frontend/ dashboards
+│   ├── nginx.conf                          # SPA fallback, /api & /uploads reverse proxy, 120M uploads & security headers
+│   ├── vercel.json                         # Subdirectory Vercel Vite config with SPA rewrites & /admin DENY frame headers
 │   ├── tailwind.config.js                  # Material-3 dark surface color tokens & typography theme
 │   ├── postcss.config.js                   # Tailwind CSS + Autoprefixer PostCSS pipeline
 │   └── src/
@@ -438,6 +446,7 @@ Campus-Complaint-Management-System/
 │           └── AdminTokenLogin.jsx         # Sovereign Admin hardware .token file uploader & passkey verification UI
 │
 └── backend/                                # 100% Java Spring Boot 3.4.5 Backend
+    ├── Dockerfile                          # Multi-stage JDK 21 build -> non-root JRE 21 Alpine runtime with /app/data & /app/uploads volumes
     ├── pom.xml                             # Maven build config (Spring Web, Data JPA, Security, Validation, H2/MySQL/PG, JJWT, ZXing)
     ├── mvnw.cmd                            # Windows Maven Wrapper script (runs Maven 3.9.9 without global install)
     ├── .mvn/wrapper/
@@ -640,9 +649,9 @@ Every file in the repository is cataloged below by subsystem, showing its exact 
 | :--- | :--- |
 | `backend/src/main/java/com/campusresolve/controller/AuthController.java` | Handles `/api/auth/public-key`, `/api/auth/register` (with global encrypted-DB uniqueness check), `/api/auth/login`, `/api/auth/mfa/verify`, `/api/auth/complaint/login` (branch-bound RSA-OAEP + canary check), and `/api/auth/admin/token-login`. |
 | `backend/src/main/java/com/campusresolve/controller/ComplaintController.java` | Thin REST controller for `/api/complaints/**`: classification preview, role/branch-routed listing, notifications, `/acknowledge`, `/strategies`, ticket submission, runtime strategy `/assign`, `/status` transitions, and `/export/csv`. |
-| `backend/src/main/java/com/campusresolve/controller/UploadController.java` | Handles `POST /api/uploads` with path-traversal protection and a strict image/video extension whitelist (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.bmp`, `.mp4`, `.mov`, `.webm`, `.mkv`, `.avi`), rejecting executable/script files (`400 UNSAFE_UPLOAD_REJECTED`). |
+| `backend/src/main/java/com/campusresolve/controller/UploadController.java` | Handles `POST /api/uploads` with 128-bit UUID prefixes, path-traversal protection, strict image/video extension whitelist, and magic-byte/script prefix rejection (`400 UNSAFE_UPLOAD_REJECTED`). |
 | `backend/src/main/java/com/campusresolve/controller/ProfileController.java` | Exposes `GET /api/profile/me` and `PUT /api/profile/me` delegating to `ProfileManagementService`. |
-| `backend/src/main/java/com/campusresolve/controller/AdminController.java` | Exposes Admin-only `GET /api/admin/analytics`, `POST /api/admin/audit`, `GET /api/admin/users`, and Hybrid RSA-OAEP `POST /api/admin/users`. |
+| `backend/src/main/java/com/campusresolve/controller/AdminController.java` | Exposes Admin-only `GET /api/admin/analytics`, `POST /api/admin/audit`, `GET /api/admin/users`, Hybrid RSA-OAEP `POST /api/admin/users`, and `GET /api/admin/security-status`. |
 | `backend/src/main/java/com/campusresolve/controller/HealthController.java` | Exposes public `GET /api/health` liveness endpoint used by `PortalHome.jsx` and startup scripts. |
 
 #### AOOP Domain Layer (`com.campusresolve.domain.*`)
@@ -698,8 +707,8 @@ Every file in the repository is cataloged below by subsystem, showing its exact 
 
 | File Location | Purpose |
 | :--- | :--- |
-| `backend/src/main/java/com/campusresolve/security/SecurityConfig.java` | Configures stateless Spring Security 6 filter ordering (`SecurityShieldFilter` → `JwtAuthenticationFilter`), CORS, BCrypt-12 `PasswordEncoder`, and role-based endpoint authorization rules. |
-| `backend/src/main/java/com/campusresolve/security/SecurityShieldFilter.java` | Outer intrusion-prevention filter injecting security headers (`CSP`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `no-store`), blocking double-decoded traversal/null-byte probes, blocking honeypot paths & Canary decoy keys (`403 HONEYTOKEN_INTRUSION_BLOCKED`), and enforcing per-IP brute-force login lockouts (`429 RATE_LIMIT_LOCKED`). |
+| `backend/src/main/java/com/campusresolve/security/SecurityConfig.java` | Configures stateless Spring Security 6 filter ordering (`SecurityShieldFilter` → `JwtAuthenticationFilter`), `X-Frame-Options: DENY`, env-configurable CORS (`CORS_ALLOWED_ORIGINS`), BCrypt-12 `PasswordEncoder`, and role-based endpoint authorization rules. |
+| `backend/src/main/java/com/campusresolve/security/SecurityShieldFilter.java` | Outer intrusion-prevention filter injecting security headers, blocking traversal/null-byte probes, honeypot paths & Canary decoy keys (`403 HONEYTOKEN_INTRUSION_BLOCKED`), optional `ADMIN_ALLOWED_IPS` allowlist (`403 ADMIN_IP_RESTRICTED`), registration spam limiting (`10/min`), auth burst limiting (`25/min`), concurrent flood guard (`4`), and per-IP failed-login lockout (`8` general / `5` Admin) with `Retry-After` headers & bounded memory pruning. |
 | `backend/src/main/java/com/campusresolve/security/CanaryDecoyRegistry.java` | Central server registry of fake canary JWTs, vault keys, shadow serials, trap headers (`X-CR-Shadow-Key`), and honeypot path prefixes (`/.env`, `/.git`, `/h2-console`, `/actuator`, `/api/internal/*`). |
 | `backend/src/main/java/com/campusresolve/security/JwtAuthenticationFilter.java` | Extracts `Authorization: Bearer` headers, validates `ACCESS` tokens (rejecting `MFA_PENDING` tokens from bypassing 2FA), and populates `AuthenticatedUser` (including `branch`) into `SecurityContextHolder`. |
 | `backend/src/main/java/com/campusresolve/security/JwtService.java` | Signs and verifies HMAC-SHA256 JWT `ACCESS` tokens (embedding `uid`, `role`, `rollNumber`, `branch`) and short-lived `MFA_PENDING` challenge tokens. |
@@ -720,12 +729,24 @@ Every file in the repository is cataloged below by subsystem, showing its exact 
 | `backend/src/main/java/com/campusresolve/service/ComplaintClassifierService.java` | Calls Google Gemini or OpenAI REST APIs when configured in `.env`, and falls back seamlessly to a deterministic pure-Java keyword & urgency triage engine when offline. |
 | `backend/src/main/java/com/campusresolve/service/AdminGovernanceServiceImpl.java` | Computes executive analytics & compliance audits, returns decrypted non-Admin credential summaries for `vault:list-users`, and provisions encrypted `COMPLAINT_STAFF`, `TEACHER`, and `STUDENT` accounts (strictly forbidding `ADMIN` / `TOKEN` creation with `403 ACCESS_DENIED`). |
 | `backend/src/main/java/com/campusresolve/service/ProfileServiceImpl.java` | Reads and updates user profile attributes while validating phone-number uniqueness via `CredentialUniquenessValidator` and syncing `campusresolve-vault.enc`. |
-| `backend/src/main/java/com/campusresolve/service/CredentialUniquenessValidator.java` | Decrypts and checks all non-Admin database records in constant time to ensure no two Students, Teachers, or Complaint Staff ever share a Roll Number/ID, College Mail/Email, or Phone Number. |
-| `backend/src/main/java/com/campusresolve/service/TotpMfaService.java` | Pure-Java RFC 6238 TOTP secret generator, clock-drift-tolerant 6-digit verifier, and ZXing PNG QR code data-URL encoder. |
+| `backend/src/main/java/com/campusresolve/service/CredentialUniquenessValidator.java` | Decrypts and checks accounts **within the same role only** (`STUDENT`, `TEACHER`, or `COMPLAINT_STAFF`) in constant time so no two users in the same portal ever share a `Full Name`, `Roll No / ID`, `Email`, or `Phone Number`, while keeping cross-role databases independent. |
+| `backend/src/main/java/com/campusresolve/service/TotpMfaService.java` | Pure-Java RFC 6238 TOTP secret generator, constant-time (`MessageDigest.isEqual`) clock-drift-tolerant (`±2 min`) 6-digit verifier, and ZXing PNG QR code data-URL encoder. |
+
+#### Deployment & Containerization Files (Root, `backend/`, `frontend-react/`)
+
+| File Location | Purpose |
+| :--- | :--- |
+| `.dockerignore` | Excludes `.env*`, `*.token`, `backend/data/`, `backend/uploads/`, `node_modules/`, `target/`, and `dist/` from Docker build contexts so zero secrets enter images. |
+| `docker-compose.yml` | Orchestrates `backend` + `frontend` containers with persistent encrypted volumes (`campusresolve_vault_data`, `campusresolve_uploads_data`) and optional `postgres` profile. |
+| `backend/Dockerfile` | Multi-stage JDK 21 build → non-root JRE 21 Alpine runtime with `/app/data` and `/app/uploads` mounts and `/api/health` healthcheck. |
+| `frontend-react/Dockerfile` | Multi-stage Node 20 build (bundling `frontend-react/` + `Frontend/`) served by Nginx Alpine. |
+| `frontend-react/nginx.conf` | Serves SPA routes and role-dedicated HTML dashboards, reverse-proxies `/api/` & `/uploads/` to `backend:8080`, allows `120M` uploads, blocks hidden-file probes, and sets security headers. |
+| `vercel.json` | Root Vercel Vite deployment config with SPA/dashboard rewrites and strict `/admin` `DENY` frame headers. |
+| `frontend-react/vercel.json` | Subdirectory Vercel config for deploying directly from `frontend-react/`. |
 
 #### Automated Functional & Penetration Security Test Suites (`src/test/`)
 
 | File Location | Purpose |
 | :--- | :--- |
-| `backend/src/test/java/com/campusresolve/CampusResolveIntegrationTest.java` | End-to-end JUnit 5 + `MockMvc` suite verifying Student/Teacher registration, TOTP QR MFA, global encrypted-DB duplicate rejection (`Roll No`, `Email`, `Phone`), branch-bound Complaint Staff login & cross-branch `403` isolation, Strategy assignment, mandatory resolution proof, immutable `RESOLVED` state, persistent notification acknowledgment, LSP user polymorphism, AES vault ciphertext integrity, and locked Admin provisioning boundaries. |
-| `backend/src/test/java/com/campusresolve/SecurityHardeningIntegrationTest.java` | Dedicated penetration & intrusion test suite (`npm run security:test`) simulating Canary decoy JWT/header/token replay (`403 HONEYTOKEN_INTRUSION_BLOCKED`), honeypot path recon (`/.env`, `/.git`, `/h2-console`, `/api/internal/*`), JWT signature forgery & payload tampering, `MFA_PENDING` 2FA bypass attempts, vertical privilege escalation, per-IP brute-force login lockout (`429 RATE_LIMIT_LOCKED`), double-encoded path traversal/null-byte probes, and `.jsp`/`.html`/`.svg`/`.exe`/`.ps1` upload blocking. |
+| `backend/src/test/java/com/campusresolve/CampusResolveIntegrationTest.java` | End-to-end JUnit 5 + `MockMvc` suite (7 tests) verifying Student/Teacher registration, TOTP QR MFA, per-role isolated duplicate rejection (`Full Name`, `Roll No`, `Email`, `Phone`), cross-role credential independence, branch-bound Complaint Staff login & cross-branch `403` isolation, Strategy assignment, mandatory resolution proof, immutable `RESOLVED` state, persistent notification acknowledgment, LSP user polymorphism, AES vault ciphertext integrity, and locked Admin provisioning boundaries. |
+| `backend/src/test/java/com/campusresolve/SecurityHardeningIntegrationTest.java` | Dedicated penetration & intrusion test suite (7 tests via `npm run security:test`) verifying Canary decoy replay (`403 HONEYTOKEN_INTRUSION_BLOCKED`), honeypot path recon, JWT forgery/tampering, `MFA_PENDING` 2FA bypass, vertical privilege escalation, brute-force login lockout (`429 RATE_LIMIT_LOCKED`), registration spam rate limiting (`429 RATE_LIMIT_EXCEEDED` + `Retry-After`), double-encoded traversal/null-byte probes, disguised executable/script upload blocking, branch CSV isolation & formula neutralization (`CWE-1236`), cross-branch `/assign` IDOR, expired Admin envelope replay, crypto self-test, Admin `security-status`, `X-Frame-Options: DENY`, short Admin JWT TTL, and same-branch Student A/B isolation. |

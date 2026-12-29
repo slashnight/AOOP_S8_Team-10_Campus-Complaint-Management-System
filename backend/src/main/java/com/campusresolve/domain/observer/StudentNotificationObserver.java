@@ -22,6 +22,8 @@ public class StudentNotificationObserver implements TicketLifecycleObserver {
             Instant timestamp
     ) {}
 
+    private static final int MAX_NOTIFICATIONS_PER_REPORTER = 100;
+
     private final ConcurrentHashMap<Long, CopyOnWriteArrayList<ReporterNotification>> notificationsByReporter =
             new ConcurrentHashMap<>();
 
@@ -36,9 +38,12 @@ public class StudentNotificationObserver implements TicketLifecycleObserver {
             default -> "Complaint " + event.ticketCode() + " (\"" + event.title() + "\") has been assigned to "
                     + (event.assignedTechnicianName() != null ? event.assignedTechnicianName() : "Complaint Management Staff") + ".";
         };
-        notificationsByReporter
-                .computeIfAbsent(event.reporterId(), id -> new CopyOnWriteArrayList<>())
-                .add(0, new ReporterNotification(event.ticketCode(), event.title(), event.newStatus(), msg, event.occurredAt()));
+        CopyOnWriteArrayList<ReporterNotification> list = notificationsByReporter
+                .computeIfAbsent(event.reporterId(), id -> new CopyOnWriteArrayList<>());
+        list.add(0, new ReporterNotification(event.ticketCode(), event.title(), event.newStatus(), msg, event.occurredAt()));
+        while (list.size() > MAX_NOTIFICATIONS_PER_REPORTER) {
+            list.remove(list.size() - 1);
+        }
     }
 
     public List<ReporterNotification> getNotificationsForReporter(Long reporterId) {

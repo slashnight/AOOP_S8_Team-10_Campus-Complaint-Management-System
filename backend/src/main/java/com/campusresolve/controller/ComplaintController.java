@@ -119,8 +119,9 @@ public class ComplaintController {
     @PostMapping("/{ticketCode}/assign")
     public ResponseEntity<ComplaintTicket> assignWithStrategy(
             @PathVariable String ticketCode,
+            @AuthenticationPrincipal AuthenticatedUser auth,
             @RequestParam(required = false, defaultValue = "workload") String strategy) {
-        return ResponseEntity.ok(dispatchService.assignUsingStrategy(ticketCode, strategy));
+        return ResponseEntity.ok(dispatchService.assignUsingStrategy(ticketCode, strategy, auth));
     }
 
     @PatchMapping("/{ticketCode}/status")
@@ -139,10 +140,10 @@ public class ComplaintController {
     }
 
     @GetMapping("/export/csv")
-    public ResponseEntity<String> exportCsv() {
+    public ResponseEntity<String> exportCsv(@AuthenticationPrincipal AuthenticatedUser auth) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=campusresolve-complaints.csv")
                 .contentType(MediaType.parseMediaType("text/csv"))
-                .body(dispatchService.exportComplaintsCsv());
+                .body(dispatchService.exportComplaintsCsv(auth));
     }
 }

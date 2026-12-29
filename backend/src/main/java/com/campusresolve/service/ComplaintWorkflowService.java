@@ -161,14 +161,15 @@ public class ComplaintWorkflowService implements ComplaintSubmissionService, Tec
                 ? ticketRepo.findByCampusZoneOrderByCreatedAtDesc(campusZone.toUpperCase(Locale.ROOT))
                 : ticketRepo.findAllByOrderByCreatedAtDesc();
 
-        // Strict Branch Isolation: Complaint Staff ONLY see their own branch's complaints; Admin sees ALL branches
+        // Strict Branch Isolation (fail-closed): Complaint Staff ONLY see their own branch's complaints; Admin sees ALL branches
         if (actor != null && "COMPLAINT_STAFF".equals(actor.role())) {
             String staffBranch = resolveStaffBranch(actor);
-            if (staffBranch != null && !staffBranch.isBlank()) {
-                tickets = tickets.stream()
-                        .filter(t -> t.getBranch() != null && t.getBranch().trim().equalsIgnoreCase(staffBranch.trim()))
-                        .toList();
+            if (staffBranch == null || staffBranch.isBlank()) {
+                return List.of();
             }
+            tickets = tickets.stream()
+                    .filter(t -> t.getBranch() != null && t.getBranch().trim().equalsIgnoreCase(staffBranch.trim()))
+                    .toList();
         } else if (branch != null && !branch.isBlank() && !"ALL".equalsIgnoreCase(branch)) {
             String requestedBranch = branch.trim();
             tickets = tickets.stream()
@@ -192,9 +193,11 @@ public class ComplaintWorkflowService implements ComplaintSubmissionService, Tec
 
     @Override
     @Transactional
-    public ComplaintTicket assignUsingStrategy(String ticketCode, String strategyKey) {
+    public ComplaintTicket assignUsingStrategy(String ticketCode, String strategyKey, AuthenticatedUser actor) {
         ComplaintTicket ticket = ticketRepo.findByTicketCode(ticketCode)
                 .orElseThrow(() -> new ResourceNotFoundException("Complaint ticket not found: " + ticketCode));
+
+        enforceStaffBranchAccess(actor, ticket);
 
         String prevStatus = ticket.getStatus();
         UserAccount selected = selectTechnician(ticket, strategyKey)
@@ -212,14 +215,7 @@ public class ComplaintWorkflowService implements ComplaintSubmissionService, Tec
         ComplaintTicket ticket = ticketRepo.findByTicketCode(ticketCode)
                 .orElseThrow(() -> new ResourceNotFoundException("Complaint ticket not found: " + ticketCode));
 
-        if (actor != null && "COMPLAINT_STAFF".equals(actor.role())) {
-            String staffBranch = resolveStaffBranch(actor);
-            if (staffBranch != null && ticket.getBranch() != null
-                    && !ticket.getBranch().trim().equalsIgnoreCase(staffBranch.trim())) {
-                throw new org.springframework.security.access.AccessDeniedException(
-                        "Access denied: complaint " + ticketCode + " belongs to branch '" + ticket.getBranch() + "', not '" + staffBranch + "'.");
-            }
-        }
+        enforceStaffBranchAccess(actor, ticket);
 
         String previousStatus = ticket.getStatus();
         String targetStatus = cmd.status().trim().toUpperCase(Locale.ROOT);
@@ -249,8 +245,20 @@ public class ComplaintWorkflowService implements ComplaintSubmissionService, Tec
 
     @Override
     @Transactional(readOnly = true)
-    public String exportComplaintsCsv() {
+    public String exportComplaintsCsv(AuthenticatedUser actor) {
         List<ComplaintTicket> all = ticketRepo.findAllByOrderByCreatedAtDesc();
+        // Enforce branch isolation on CSV exports (fail-closed for COMPLAINT_STAFF; global for ADMIN)
+        if (actor != null && "COMPLAINT_STAFF".equals(actor.role())) {
+            String staffBranch = resolveStaffBranch(actor);
+            if (staffBranch == null || staffBranch.isBlank()) {
+                all = List.of();
+            } else {
+                String normalized = staffBranch.trim();
+                all = all.stream()
+                        .filter(t -> t.getBranch() != null && t.getBranch().trim().equalsIgnoreCase(normalized))
+                        .toList();
+            }
+        }
         StringBuilder sb = new StringBuilder();
         sb.append("TicketCode,Title,Category,Priority,Status,CampusZone,Branch,Location,ReporterName,ReporterRole,ReporterEmail,AssignedTo,Description,ResolutionNotes,CreatedAt,ResolvedAt\n");
         for (ComplaintTicket t : all) {
@@ -281,13 +289,35 @@ public class ComplaintWorkflowService implements ComplaintSubmissionService, Tec
     }
 
     private Optional<UserAccount> selectTechnician(ComplaintTicket ticket, String strategyKey) {
-        List<UserAccount> technicians = userRepo.findByRole(Role.COMPLAINT_STAFF);
-        if (technicians.isEmpty()) return Optional.empty();
+        List<UserAccount> allTechnicians = userRepo.findByRole(Role.COMPLAINT_STAFF);
+        if (allTechnicians.isEmpty()) return Optional.empty();
+        List<UserAccount> technicians = allTechnicians;
+        if (ticket.getBranch() != null && !ticket.getBranch().isBlank()) {
+            String ticketBranch = ticket.getBranch().trim();
+            List<UserAccount> branchMatches = allTechnicians.stream()
+                    .filter(t -> t.getBranch() != null && t.getBranch().trim().equalsIgnoreCase(ticketBranch))
+                    .toList();
+            if (!branchMatches.isEmpty()) {
+                technicians = branchMatches;
+            }
+        }
         Map<Long, Long> workloadMap = new HashMap<>();
         for (UserAccount tech : technicians) {
             workloadMap.put(tech.getId(), ticketRepo.countByTechnicianIdAndStatusNot(tech.getId(), "RESOLVED"));
         }
         return assignmentRouter.route(strategyKey, ticket, technicians, workloadMap);
+    }
+
+    private void enforceStaffBranchAccess(AuthenticatedUser actor, ComplaintTicket ticket) {
+        if (actor != null && "COMPLAINT_STAFF".equals(actor.role())) {
+            String staffBranch = resolveStaffBranch(actor);
+            if (staffBranch == null || staffBranch.isBlank()
+                    || ticket.getBranch() == null
+                    || !ticket.getBranch().trim().equalsIgnoreCase(staffBranch.trim())) {
+                throw new org.springframework.security.access.AccessDeniedException(
+                        "Access denied: complaint " + ticket.getTicketCode() + " is outside your assigned branch.");
+            }
+        }
     }
 
     private void publishEvent(ComplaintTicket ticket, String previousStatus) {
@@ -323,6 +353,13 @@ public class ComplaintWorkflowService implements ComplaintSubmissionService, Tec
 
     private String csv(String v) {
         if (v == null) return "\"\"";
-        return "\"" + v.replace("\"", "\"\"") + "\"";
+        String safe = v;
+        if (!safe.isEmpty()) {
+            char first = safe.charAt(0);
+            if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r') {
+                safe = "'" + safe;
+            }
+        }
+        return "\"" + safe.replace("\"", "\"\"") + "\"";
     }
 }

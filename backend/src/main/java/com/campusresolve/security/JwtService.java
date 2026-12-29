@@ -20,6 +20,9 @@ public class JwtService {
     @Value("${app.jwt.expiration-ms:86400000}")
     private long jwtExpirationMs;
 
+    @Value("${app.jwt.admin-expiration-ms:7200000}")
+    private long adminJwtExpirationMs;
+
     @Value("${app.jwt.mfa-pending-expiration-ms:600000}")
     private long mfaPendingExpirationMs;
 
@@ -33,7 +36,8 @@ public class JwtService {
 
     public String generateAccessToken(Long userId, String email, String role, String rollNumber, String branch) {
         Date now = new Date();
-        Date expiry = new Date(now.getTime() + jwtExpirationMs);
+        long ttl = "ADMIN".equalsIgnoreCase(role) ? adminJwtExpirationMs : jwtExpirationMs;
+        Date expiry = new Date(now.getTime() + ttl);
         return Jwts.builder()
                 .subject(email)
                 .claims(Map.of(
@@ -71,5 +75,17 @@ public class JwtService {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+    }
+
+    public int getSigningKeyBitLength() {
+        return jwtSecret != null ? jwtSecret.getBytes(StandardCharsets.UTF_8).length * 8 : 0;
+    }
+
+    public boolean isUsingDefaultSecret() {
+        return jwtSecret == null || jwtSecret.contains("CampusResolveSuperSecretKeyForJWTGeneration2026");
+    }
+
+    public long getAdminExpirationMs() {
+        return adminJwtExpirationMs;
     }
 }

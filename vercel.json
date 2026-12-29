@@ -1,0 +1,32 @@
+{
+  "installCommand": "npm --prefix frontend-react ci",
+  "buildCommand": "npm --prefix frontend-react run build",
+  "outputDirectory": "frontend-react/dist",
+  "framework": "vite",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "geolocation=(), microphone=(), camera=()" }
+      ]
+    },
+    {
+      "source": "/admin(.*)",
+      "headers": [
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/Students/:path*", "destination": "/Students/:path*" },
+    { "source": "/Teachers/:path*", "destination": "/Teachers/:path*" },
+    { "source": "/Complaint/:path*", "destination": "/Complaint/:path*" },
+    { "source": "/Admin/:path*", "destination": "/Admin/:path*" },
+    { "source": "/shared/:path*", "destination": "/shared/:path*" },
+    { "source": "/((?!api/|uploads/|assets/|Students/|Teachers/|Complaint/|Admin/|shared/).*)", "destination": "/index.html" }
+  ]
+}

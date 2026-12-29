@@ -138,8 +138,8 @@ public class AdminGovernanceServiceImpl implements AdminGovernanceService {
         String optionalPhone = (cmd.phoneNumber() != null && !cmd.phoneNumber().isBlank())
                 ? cmd.phoneNumber().trim() : null;
 
-        // Check decrypted encrypted-DB records so existing IDs, Emails, or Phones are never overwritten or reused
-        uniquenessValidator.validateForRole(Role.COMPLAINT_STAFF, plainId, plainEmail, optionalPhone, null);
+        // Check decrypted encrypted-DB records so existing Names, IDs, Emails, or Phones are never overwritten or reused
+        uniquenessValidator.validateForRole(Role.COMPLAINT_STAFF, displayName, plainId, plainEmail, optionalPhone, null);
 
         UserAccount target = new UserAccount();
         target.setName(displayName);
@@ -176,8 +176,8 @@ public class AdminGovernanceServiceImpl implements AdminGovernanceService {
                 ? cmd.department().trim() : branch;
         String phone = requireNonBlank(cmd.phoneNumber(), "Phone Number is required.");
 
-        // Check decrypted encrypted-DB records so existing Roll Numbers, Emails, or Phones are never overwritten or reused
-        uniquenessValidator.validateForRole(role, roll, email, phone, null);
+        // Check decrypted encrypted-DB records so existing Names, Roll Numbers, Emails, or Phones are never overwritten or reused
+        uniquenessValidator.validateForRole(role, name, roll, email, phone, null);
 
         UserAccount user = new UserAccount();
         user.setName(name);

@@ -1,0 +1,71 @@
+# ============================================================================
+# CampusResolve — Full-Stack Docker Compose Orchestration
+# Usage:
+#   Default (encrypted H2 vault): docker compose up --build -d
+#   With PostgreSQL profile:      docker compose --profile postgres up --build -d
+# ============================================================================
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: campusresolve-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: ${DOCKER_DB_URL:-jdbc:h2:file:/app/data/campusresolve_vault;CIPHER=AES;FILE_LOCK=FS}
+      VAULT_FILE_PATH: /app/data/campusresolve-vault.enc
+      UPLOADS_DIR: /app/uploads
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-}
+      TRUST_PROXY_HEADERS: "true"
+      JWT_ADMIN_EXPIRATION_MS: ${JWT_ADMIN_EXPIRATION_MS:-7200000}
+    expose:
+      - "8080"
+    volumes:
+      - campusresolve_vault_data:/app/data
+      - campusresolve_uploads_data:/app/uploads
+    networks:
+      - campusresolve_net
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend-react/Dockerfile
+      args:
+        VITE_API_URL: /api
+    container_name: campusresolve-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+    networks:
+      - campusresolve_net
+
+  postgres:
+    profiles: ["postgres"]
+    image: postgres:16-alpine
+    container_name: campusresolve-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-campusresolve}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - campusresolve_pg_data:/var/lib/postgresql/data
+    networks:
+      - campusresolve_net
+
+volumes:
+  campusresolve_vault_data:
+  campusresolve_uploads_data:
+  campusresolve_pg_data:
+
+networks:
+  campusresolve_net:
+    driver: bridge

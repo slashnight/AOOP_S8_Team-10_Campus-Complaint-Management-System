@@ -39,12 +39,22 @@ public class ProfileServiceImpl implements ProfileManagementService {
     public UserSummary updateProfile(AuthenticatedUser auth, String name, String branch, String department, String phoneNumber) {
         UserAccount user = userRepo.findById(auth.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("User account not found."));
-        if (phoneNumber != null && !phoneNumber.isBlank()) {
-            uniquenessValidator.validateForRole(user.getRole(), null, null, phoneNumber.trim(), user.getId());
-            user.setPhoneNumber(phoneNumber.trim());
+        String candidateName = (name != null && !name.isBlank()) ? name.trim() : null;
+        String candidatePhone = (phoneNumber != null && !phoneNumber.isBlank()) ? phoneNumber.trim() : null;
+        if (candidateName != null || candidatePhone != null) {
+            uniquenessValidator.validateForRole(user.getRole(), candidateName, null, null, candidatePhone, user.getId());
         }
-        if (name != null && !name.isBlank()) user.setName(name.trim());
-        if (branch != null && !branch.isBlank()) user.setBranch(branch.trim());
+        if (candidateName != null) user.setName(candidateName);
+        if (candidatePhone != null) user.setPhoneNumber(candidatePhone);
+        // Security: Lock branch assignment against self-service tampering (prevents branch-isolation bypass)
+        if (branch != null && !branch.isBlank()) {
+            String requestedBranch = branch.trim();
+            String currentBranch = user.getBranch() != null ? user.getBranch().trim() : "";
+            if (!requestedBranch.equalsIgnoreCase(currentBranch)) {
+                throw new org.springframework.security.access.AccessDeniedException(
+                        "Branch assignment cannot be modified directly. Contact Admin for branch transfers.");
+            }
+        }
         if (department != null && !department.isBlank()) user.setDepartment(department.trim());
         UserAccount saved = userRepo.saveAndFlush(user);
         vaultService.syncToEncryptedFile();

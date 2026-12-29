@@ -1,0 +1,34 @@
+# Never bake secrets, hardware tokens, local databases, or uploads into Docker images
+.env
+.env.*
+*.env
+*.token
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Local runtime state & build outputs
+.git/
+.gitignore
+backend/data/
+backend/uploads/
+backend/target/
+*.mv.db
+*.trace.db
+*.lock.db
+*.enc
+node_modules/
+frontend-react/node_modules/
+frontend-react/dist/
+dist/
+*.log
+tmp/
+temp/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

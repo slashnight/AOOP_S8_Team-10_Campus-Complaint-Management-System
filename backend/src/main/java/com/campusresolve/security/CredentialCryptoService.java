@@ -37,12 +37,48 @@ public class CredentialCryptoService {
     private final SecretKey aesKey;
     private final KeyPair rsaKeyPair;
     private final SecureRandom secureRandom = new SecureRandom();
+    private final boolean usingDefaultMasterSecret;
 
     public CredentialCryptoService(
             @Value("${app.crypto.master-secret:CampusResolveVaultMasterKey2026#AES256GCM!Sovereign}") String masterSecret) {
+        this.usingDefaultMasterSecret = masterSecret == null
+                || masterSecret.isBlank()
+                || masterSecret.contains("CampusResolveVaultMasterKey2026#AES256GCM!Sovereign");
         this.aesKey = deriveAes256Key(masterSecret);
         this.rsaKeyPair = generateRsa2048KeyPair();
         AesGcmAttributeConverter.registerInstance(this);
+    }
+
+    public boolean isUsingDefaultMasterSecret() {
+        return usingDefaultMasterSecret;
+    }
+
+    /**
+     * Runs an in-memory cryptographic self-test for both AES-256-GCM at rest and Hybrid RSA-2048 OAEP transport.
+     * Never exposes key material.
+     */
+    public boolean verifyCryptographicSelfTest() {
+        try {
+            byte[] probe = new byte[24];
+            secureRandom.nextBytes(probe);
+            String token = Base64.getEncoder().encodeToString(probe);
+
+            String aesCt = encryptAtRest(token);
+            if (!isEncrypted(aesCt) || !token.equals(decryptAtRest(aesCt))) {
+                return false;
+            }
+
+            String rsaCt = encryptRsaOaepPayload("{\"probe\":\"" + token + "\"}");
+            if (!decryptRsaOaepPayload(rsaCt).contains(token)) {
+                return false;
+            }
+
+            String largeProbe = "{\"probe\":\"" + token.repeat(10) + "\"}";
+            String hybCt = encryptRsaOaepPayload(largeProbe);
+            return hybCt.startsWith(HYB_PREFIX) && largeProbe.equals(decryptRsaOaepPayload(hybCt));
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private SecretKey deriveAes256Key(String secret) {

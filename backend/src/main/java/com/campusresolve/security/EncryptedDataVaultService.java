@@ -8,6 +8,8 @@ import com.campusresolve.repository.AdminPhysicalTokenRepository;
 import com.campusresolve.repository.ComplaintTicketRepository;
 import com.campusresolve.repository.UserAccountRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +28,8 @@ import java.util.List;
  */
 @Service
 public class EncryptedDataVaultService {
+
+    private static final Logger log = LoggerFactory.getLogger(EncryptedDataVaultService.class);
 
     private final UserAccountRepository userRepo;
     private final ComplaintTicketRepository ticketRepo;
@@ -92,7 +96,8 @@ public class EncryptedDataVaultService {
                     StandardOpenOption.TRUNCATE_EXISTING,
                     StandardOpenOption.WRITE
             );
-        } catch (Exception ignored) {
+        } catch (Exception ex) {
+            log.warn("Encrypted vault sync failed for {}: {}", vaultFilePath, ex.getMessage());
         }
     }
 
@@ -139,7 +144,8 @@ public class EncryptedDataVaultService {
                 }
                 ticketRepo.flush();
             }
-        } catch (Exception ignored) {
+        } catch (Exception ex) {
+            log.warn("Encrypted vault restore failed for {}: {}", vaultFilePath, ex.getMessage());
         }
     }
 }

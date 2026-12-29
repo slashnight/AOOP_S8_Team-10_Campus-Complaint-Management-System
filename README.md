@@ -46,7 +46,7 @@ flowchart LR
 ### Step-by-Step Portal Walkthrough
 
 1. **Students Portal (`/students` → `Students-Dashboard.html` & `Students/Profile.html`)**
-   - **Registration & Uniqueness Protection**: Students register with `Full Name`, `Roll Number`, `Branch`, `Department`, `College Mail`, `Phone Number`, and `Password`. Before saving, the backend decrypts and checks the encrypted database across all non-Admin accounts (`STUDENT`, `TEACHER`, `COMPLAINT_STAFF`)—if any Roll Number, College Mail, or Phone Number is already in use, the request is rejected (`409 CREDENTIAL_ALREADY_IN_USE`) and the exact conflicting input box highlights in red.
+   - **Registration & Per-Role Uniqueness Protection**: Students register with `Full Name`, `Roll Number`, `Branch`, `Department`, `College Mail`, `Phone Number`, and `Password`. Before saving, the backend checks the **STUDENT** role database—if any `Full Name`, `Roll Number`, `College Mail`, or `Phone Number` is already used by another Student, the request is rejected (`409 CREDENTIAL_ALREADY_IN_USE`) and the exact conflicting input box highlights in red. (`STUDENT`, `TEACHER`, and `COMPLAINT_STAFF` databases are completely isolated from one another.)
    - **TOTP QR 2FA**: Issues a dedicated `CampusResolve-Student` QR code for Google or Microsoft Authenticator. Returning students can sign in anytime using `College Mail`, `Roll Number`, or `Phone Number` + `Password` + 6-digit TOTP code.
    - **Complaint Tracking, Filtering & CSV Export**: Submit issues with photo/video evidence, filter personal tickets (`All`, `In Progress`, `Pending`, `Resolved`), download a complete unfiltered CSV history, and view playable completion proof from Management.
 
@@ -76,7 +76,12 @@ flowchart LR
 - **Anti-Reverse-Engineering Canary Honeytokens & Intrusion Shield**:
   - Compiled frontend bundles embed a frozen, non-enumerable decoy keyring (`window.__CR_RUNTIME_KEYRING__`) containing realistic fake vault keys, bypass headers (`X-CR-Shadow-Key`), a fake Admin Bearer JWT, decoy hardware serials, and trap routes (`/api/auth/shadow-exchange`, `/api/internal/v1/vault-keys`).
   - Legitimate code never sends these values. Any scraper, reverse-engineering tool, or attacker replaying a decoy key/header/route is immediately detected by `SecurityShieldFilter`, logged (`[SECURITY-CANARY-ALERT]`), and blocked (`403 HONEYTOKEN_INTRUSION_BLOCKED`).
-- **Active Web Hardening**: Sliding-window per-IP brute-force login lockout (`429 RATE_LIMIT_LOCKED`), strict image/video upload extension whitelist (`400 UNSAFE_UPLOAD_REJECTED` blocking `.jsp`, `.html`, `.svg`, `.exe`, `.ps1`), double-decoded path traversal & null-byte blocking, and `CSP` / `nosniff` / `Permissions-Policy` / `no-store` headers.
+- **Active Web Hardening & Multi-Layer Rate Limiting**:
+  - **Registration spam limit**: `REGISTER_REQUESTS_PER_MINUTE=10` (`429 RATE_LIMIT_EXCEEDED` + `Retry-After`)
+  - **Login / MFA request burst limit**: `AUTH_REQUESTS_PER_MINUTE=25` (`429 RATE_LIMIT_EXCEEDED` + `Retry-After`)
+  - **Simultaneous / concurrent flood guard**: `MAX_CONCURRENT_AUTH_PER_IP=4` (`429 RATE_LIMIT_CONCURRENT` + `Retry-After: 2`)
+  - **Failed-attempt lockout**: `MAX_FAILED_AUTH_ATTEMPTS=8`, `MAX_ADMIN_FAILED_ATTEMPTS=5`, `LOCKOUT_SECONDS=300` (`429 RATE_LIMIT_LOCKED` + `Retry-After`)
+  - **Upload & CSV hardening**: Strict image/video extension whitelist + magic-byte/script prefix rejection (`400 UNSAFE_UPLOAD_REJECTED`), full 128-bit UUID upload prefixes, fail-closed branch isolation on CSV export & `/assign`, CSV formula injection neutralization (`CWE-1236`), double-decoded path traversal & null-byte blocking, global `X-Frame-Options: DENY`, and `CSP` / `nosniff` / `Permissions-Policy` / `no-store` headers.
 
 ---
 
@@ -120,6 +125,34 @@ npm run install:all
 
 ---
 
+## Docker & Cloud Deployment (Docker Compose / Vercel / VPS)
+
+### Option 1 — Full-Stack Docker Compose (Recommended for Self-Hosting / VPS)
+1. Ensure `.env` exists in the project root with **strong random production values** for `JWT_SECRET`, `APP_CRYPTO_MASTER_SECRET`, and `DB_PASSWORD` (see `.envExample`).
+2. Start the entire stack (multi-stage Java Spring Boot backend + Nginx React frontend):
+   ```powershell
+   docker compose up --build -d
+   ```
+   - **Frontend**: `http://localhost:3000` (Nginx proxies `/api` and `/uploads` to the internal backend container)
+   - **Backend API**: `http://localhost:8080/api/health`
+   - **Persistent Encrypted Volumes**: `campusresolve_vault_data` (`/app/data`) and `campusresolve_uploads_data` (`/app/uploads`)
+   - **Optional PostgreSQL**: `docker compose --profile postgres up --build -d`
+   > `.dockerignore` ensures `.env`, `*.token`, `backend/data/`, and `backend/uploads/` are **never** baked into Docker images.
+
+### Option 2 — Frontend on Vercel + Dockerized Backend (Render / Railway / Fly.io / Cloud Run)
+1. **Deploy the Backend** using `backend/Dockerfile` with your production environment variables (`JWT_SECRET`, `APP_CRYPTO_MASTER_SECRET`, `DB_URL`, `DB_PASSWORD`, `CORS_ALLOWED_ORIGINS=https://your-app.vercel.app`, and optional `ADMIN_ALLOWED_IPS`).
+2. **Deploy the Frontend to Vercel** (repo root already includes `vercel.json` and `frontend-react/vercel.json` with SPA rewrites and security headers).
+3. Add rewrites in `vercel.json` pointing `/api/:path*` and `/uploads/:path*` to your deployed backend URL (e.g. `https://your-backend.example.com/api/:path*`).
+
+### Admin Portal Hardening Checklist
+- **Shorter Admin Session TTL**: Sovereign Admin JWTs expire in **2 hours** (`JWT_ADMIN_EXPIRATION_MS=7200000`) instead of 24 hours.
+- **Stricter Brute-Force Lockout**: `/api/auth/admin/token-login` locks out after `MAX_ADMIN_FAILED_ATTEMPTS=5` failed attempts per IP.
+- **Anti-Clickjacking**: `/api/admin/**` and `/admin` emit `X-Frame-Options: DENY`.
+- **Optional IP Allowlist**: Set `ADMIN_ALLOWED_IPS=203.0.113.10,10.0.0.5` in production to restrict Admin login & dashboard APIs exclusively to trusted IPs.
+- **Live Key & Encryption Health**: Admin-only `GET /api/admin/security-status` verifies `AES-256-GCM`, `RSA-2048 OAEP`, `HYB1`, JWT bit strength, default-secret warnings, and blocked intrusion counts without exposing any keys.
+
+---
+
 ## Encrypted Vault CLI & NPM Command Reference
 
 Run all commands below from the project root (`d:\Campus- Complaint- Management-System`). Vault commands work **both** while `npm run dev` is running (`LIVE SERVER` via Hybrid RSA-2048 OAEP) and while stopped (`OFFLINE DIRECT VAULT` via headless Java).
@@ -135,7 +168,7 @@ Run all commands below from the project root (`d:\Campus- Complaint- Management-
 | `npm run vault:complaint-users` | Lists **Complaint Management Staff** (`COMPLAINT_STAFF`) count and branch assignments only *(alias: `npm run vault:staff-users`)* |
 | `npm run security:test` | Runs the automated penetration, canary honeytoken, JWT forgery, brute-force lockout, and upload hardening test suite |
 
-To run **all** functional + security backend tests together:
+To run **all 14** functional + security backend tests together:
 ```powershell
 cd backend
 .\mvnw.cmd test

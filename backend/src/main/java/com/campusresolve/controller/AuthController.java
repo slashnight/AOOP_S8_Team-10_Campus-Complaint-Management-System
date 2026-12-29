@@ -15,6 +15,8 @@ import com.campusresolve.service.TotpMfaService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -106,8 +108,8 @@ public class AuthController {
         String trimmedPhone = req.phoneNumber().trim();
 
         // Check decrypted database records across all non-Admin roles (STUDENT, TEACHER, COMPLAINT_STAFF)
-        // so no two people can share a Roll Number / ID, College Mail, or Phone Number
-        uniquenessValidator.validateForRole(targetRole, normalizedRoll, normalizedEmail, trimmedPhone, null);
+        // so no two people can share a Full Name, Roll Number / ID, College Mail, or Phone Number
+        uniquenessValidator.validateForRole(targetRole, req.name().trim(), normalizedRoll, normalizedEmail, trimmedPhone, null);
 
         UserAccount user = new UserAccount();
         String secret = totpService.generateSecret();
@@ -170,28 +172,23 @@ public class AuthController {
             userOpt = userRepo.findByPhoneNumberAndRole(id, targetRole);
         }
 
-        if (userOpt.isEmpty()) {
+        if (userOpt.isEmpty() || !passwordEncoder.matches(req.password(), userOpt.get().getPasswordHash())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "No registered " + targetRole.name() + " account found for '" + id + "'. Please register first."));
+                    .body(Map.of("error", "Invalid credentials for the " + targetRole.name() + " portal. Please check your details or register first."));
         }
 
         UserAccount user = userOpt.get();
-
-        if (!passwordEncoder.matches(req.password(), user.getPasswordHash())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "Incorrect password. Please try again."));
-        }
 
         if (user.getMfaSecret() == null || user.getMfaSecret().isBlank()) {
             user.setMfaSecret(totpService.generateSecret());
             userRepo.saveAndFlush(user);
         }
 
-        String otpauthUri = totpService.buildOtpAuthUri(user.getCollegeEmail(), user.getRole().name(), user.getMfaSecret());
-        String qrCodeDataUrl = totpService.generateQrCodeDataUrl(otpauthUri);
         String pendingToken = jwtService.generateMfaPendingToken(user.getId(), user.getCollegeEmail(), user.getRole().name());
 
         if (!user.isMfaEnabled()) {
+            String otpauthUri = totpService.buildOtpAuthUri(user.getCollegeEmail(), user.getRole().name(), user.getMfaSecret());
+            String qrCodeDataUrl = totpService.generateQrCodeDataUrl(otpauthUri);
             return ResponseEntity.ok(new MfaChallengeResponse(
                     true,
                     true,
@@ -203,13 +200,14 @@ public class AuthController {
             ));
         }
 
+        // Security: NEVER return mfaSecret, QR code, or otpauthUri for already-enrolled returning users before 2FA passes!
         return ResponseEntity.ok(new MfaChallengeResponse(
                 true,
                 false,
                 pendingToken,
-                qrCodeDataUrl,
-                user.getMfaSecret(),
-                otpauthUri,
+                null,
+                null,
+                null,
                 "Welcome back, " + user.getName() + "! Enter the 6-digit MFA code from your Authenticator app."
         ));
     }
@@ -219,7 +217,7 @@ public class AuthController {
      */
     @PostMapping("/mfa/verify")
     @Transactional
-    public ResponseEntity<?> verifyMfa(@Valid @RequestBody MfaVerifyRequest req) {
+    public ResponseEntity<?> verifyMfa(@Valid @RequestBody MfaVerifyRequest req, HttpServletResponse response) {
         Claims claims;
         try {
             claims = jwtService.parseToken(req.pendingToken());
@@ -247,6 +245,8 @@ public class AuthController {
                     .body(Map.of("error", "Invalid 6-digit MFA verification code. Please check your Authenticator app."));
         }
 
+        String pendingToken = jwtService.generateMfaPendingToken(user.getId(), user.getCollegeEmail(), user.getRole().name());
+
         if (!user.isMfaEnabled()) {
             user.setMfaEnabled(true);
             user = userRepo.saveAndFlush(user);
@@ -255,6 +255,7 @@ public class AuthController {
 
         String accessToken = jwtService.generateAccessToken(
                 user.getId(), user.getCollegeEmail(), user.getRole().name(), user.getRollNumber(), user.getBranch());
+        attachMediaAuthCookie(response, accessToken, user.getRole().name());
 
         return ResponseEntity.ok(new AuthSuccessResponse(
                 accessToken,
@@ -270,7 +271,7 @@ public class AuthController {
      */
     @PostMapping("/complaint/login")
     @Transactional
-    public ResponseEntity<?> loginComplaintStaff(@RequestBody ComplaintStaffLoginRequest req) {
+    public ResponseEntity<?> loginComplaintStaff(@RequestBody ComplaintStaffLoginRequest req, HttpServletResponse response) {
         String idNo;
         String email;
         String password;
@@ -361,6 +362,7 @@ public class AuthController {
 
         String accessToken = jwtService.generateAccessToken(
                 matchedStaff.getId(), "staff-" + matchedStaff.getId(), matchedStaff.getRole().name(), "STAFF-ENCRYPTED", activeBranch);
+        attachMediaAuthCookie(response, accessToken, matchedStaff.getRole().name());
 
         return ResponseEntity.ok(new AuthSuccessResponse(
                 accessToken,
@@ -375,13 +377,20 @@ public class AuthController {
      */
     @PostMapping("/admin/token-login")
     @Transactional
-    public ResponseEntity<?> loginAdminWithPhysicalToken(@RequestBody AdminTokenLoginRequest req) {
+    public ResponseEntity<?> loginAdminWithPhysicalToken(@RequestBody AdminTokenLoginRequest req, HttpServletResponse response) {
         String tokenSerial;
         String tokenPasskey;
         if (req.encryptedPayload() != null && !req.encryptedPayload().isBlank()) {
             try {
                 String json = cryptoService.decryptRsaOaepPayload(req.encryptedPayload().trim());
                 JsonNode node = objectMapper.readTree(json);
+                if (node.hasNonNull("ts")) {
+                    long ts = node.get("ts").asLong(0L);
+                    if (Math.abs(System.currentTimeMillis() - ts) > 600_000L) {
+                        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                                .body(Map.of("error", "Encrypted hardware token envelope expired. Please try again."));
+                    }
+                }
                 tokenSerial = node.path("tokenSerial").asText("");
                 tokenPasskey = node.path("tokenPasskey").asText("");
             } catch (Exception e) {
@@ -433,6 +442,7 @@ public class AuthController {
 
         String accessToken = jwtService.generateAccessToken(
                 adminUser.getId(), adminUser.getCollegeEmail(), Role.ADMIN.name(), physicalToken.getTokenSerial());
+        attachMediaAuthCookie(response, accessToken, Role.ADMIN.name());
         vaultService.syncToEncryptedFile();
 
         return ResponseEntity.ok(new AuthSuccessResponse(
@@ -440,5 +450,14 @@ public class AuthController {
                 UserSummary.fromEntity(adminUser),
                 "Physical Token Pass verified (" + physicalToken.getHardwareLabel() + "). Sovereign Admin access granted."
         ));
+    }
+
+    private void attachMediaAuthCookie(HttpServletResponse response, String jwt, String role) {
+        Cookie cookie = new Cookie("CR_MEDIA_AUTH", jwt);
+        cookie.setHttpOnly(true);
+        cookie.setPath("/uploads");
+        cookie.setAttribute("SameSite", "Lax");
+        cookie.setMaxAge("ADMIN".equalsIgnoreCase(role) ? 7200 : 86400);
+        response.addCookie(cookie);
     }
 }
