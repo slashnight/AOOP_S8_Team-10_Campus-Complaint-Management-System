@@ -455,6 +455,7 @@ public class AuthController {
     private void attachMediaAuthCookie(HttpServletResponse response, String jwt, String role) {
         Cookie cookie = new Cookie("CR_MEDIA_AUTH", jwt);
         cookie.setHttpOnly(true);
+        cookie.setSecure(true);
         cookie.setPath("/uploads");
         cookie.setAttribute("SameSite", "Lax");
         cookie.setMaxAge("ADMIN".equalsIgnoreCase(role) ? 7200 : 86400);

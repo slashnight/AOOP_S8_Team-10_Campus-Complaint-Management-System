@@ -591,6 +591,7 @@ class SecurityHardeningIntegrationTest {
         jakarta.servlet.http.Cookie mediaCookie = mfa.getResponse().getCookie("CR_MEDIA_AUTH");
         assertThat(mediaCookie).isNotNull();
         assertThat(mediaCookie.isHttpOnly()).isTrue();
+        assertThat(mediaCookie.getSecure()).isTrue();
 
         // 2. Returning login MUST NOT leak manualSecret, qrCodeDataUrl, or otpauthUri before 2FA passes!
         MvcResult returningLogin = mockMvc.perform(post("/api/auth/login")
