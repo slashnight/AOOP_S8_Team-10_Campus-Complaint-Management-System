@@ -69,7 +69,23 @@ public class JwtService {
                 .compact();
     }
 
+    private static final int MAX_JWT_LENGTH = 4096;
+
     public Claims parseToken(String token) {
+        if (token == null || token.isBlank() || token.length() > MAX_JWT_LENGTH) {
+            throw new IllegalArgumentException("Invalid JWT token length.");
+        }
+        // Explicitly accept only 3-part compact JWS tokens (2 dots) and reject 5-part JWE tokens
+        // before parsing to prevent JWE decompression exhaustion (CVE-2026-142242).
+        int dotCount = 0;
+        for (int i = 0; i < token.length(); i++) {
+            if (token.charAt(i) == '.') {
+                dotCount++;
+            }
+        }
+        if (dotCount != 2) {
+            throw new IllegalArgumentException("Only compact JWS tokens are accepted.");
+        }
         return Jwts.parser()
                 .verifyWith(getSigningKey())
                 .build()
