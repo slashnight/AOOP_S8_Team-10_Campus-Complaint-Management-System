@@ -609,18 +609,36 @@
     newCard.setAttribute('data-date', new Date().toISOString().split('T')[0]);
     newCard.setAttribute('data-urgency', '2');
 
-    newCard.innerHTML = `
-      <div class="flex items-center justify-between">
-        <span class="text-label-sm text-primary font-mono font-semibold">${newId}</span>
-        <span class="px-space-sm py-0.5 rounded-full text-label-sm bg-primary/10 text-primary flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span> In Progress</span>
-      </div>
-      <h3 class="ticket-title text-body-lg text-on-surface font-semibold">${title}</h3>
-      <div class="flex justify-between items-center text-body-sm text-on-surface-variant">
-        <span>Submitted: Just now</span>
-        <span class="text-primary font-medium">${room}</span>
-      </div>
-      <div class="bg-surface-container p-space-sm rounded-lg text-body-sm text-on-surface-variant italic">"${desc}"</div>
-    `;
+    const topRow = document.createElement('div');
+    topRow.className = 'flex items-center justify-between';
+    const idSpan = document.createElement('span');
+    idSpan.className = 'text-label-sm text-primary font-mono font-semibold';
+    idSpan.textContent = newId;
+    const statusBadge = document.createElement('span');
+    statusBadge.className = 'px-space-sm py-0.5 rounded-full text-label-sm bg-primary/10 text-primary flex items-center gap-1';
+    const pulseDot = document.createElement('span');
+    pulseDot.className = 'w-1.5 h-1.5 rounded-full bg-primary animate-pulse';
+    statusBadge.append(pulseDot, document.createTextNode(' In Progress'));
+    topRow.append(idSpan, statusBadge);
+
+    const titleEl = document.createElement('h3');
+    titleEl.className = 'ticket-title text-body-lg text-on-surface font-semibold';
+    titleEl.textContent = title;
+
+    const metaRow = document.createElement('div');
+    metaRow.className = 'flex justify-between items-center text-body-sm text-on-surface-variant';
+    const submittedSpan = document.createElement('span');
+    submittedSpan.textContent = 'Submitted: Just now';
+    const roomSpan = document.createElement('span');
+    roomSpan.className = 'text-primary font-medium';
+    roomSpan.textContent = room;
+    metaRow.append(submittedSpan, roomSpan);
+
+    const descBox = document.createElement('div');
+    descBox.className = 'bg-surface-container p-space-sm rounded-lg text-body-sm text-on-surface-variant italic';
+    descBox.textContent = `"${desc}"`;
+
+    newCard.append(topRow, titleEl, metaRow, descBox);
 
     // Insert at top of container
     container.insertBefore(newCard, container.firstChild);

@@ -1,5 +1,6 @@
 package com.campusresolve.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -10,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.HtmlUtils;
 
 import java.io.IOException;
 import java.net.URLDecoder;
@@ -34,6 +36,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public class SecurityShieldFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityShieldFilter.class);
+    private static final ObjectMapper ERROR_MAPPER = new ObjectMapper();
 
     private static final Set<String> AUTH_LOGIN_PATHS = Set.of(
             "/api/auth/login",
@@ -375,9 +378,12 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
             String errorCode,
             String message) throws IOException {
         long total = blockedIntrusionCount.incrementAndGet();
+        String safeMethod = sanitizeLog(request.getMethod());
+        String safeUri = sanitizeLog(request.getRequestURI());
+        String safeIp = sanitizeLog(resolveClientIp(request));
         log.warn("[SECURITY-CANARY-ALERT #{}] Blocked {} {} from IP={} -> {}",
-                total, request.getMethod(), request.getRequestURI(), resolveClientIp(request), errorCode);
-        writeErrorJson(response, status, errorCode, message, request.getRequestURI());
+                total, safeMethod, safeUri, safeIp, sanitizeLog(errorCode));
+        writeErrorJson(response, status, errorCode, message, safeUri);
     }
 
     private void writeErrorJson(
@@ -389,21 +395,18 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        String safeCode = escapeJson(errorCode);
-        String safeMsg = escapeJson(message);
-        String safePath = escapeJson(path);
-        String json = String.format(
-                "{\"timestamp\":\"%s\",\"status\":%d,\"errorCode\":\"%s\",\"message\":\"%s\",\"error\":\"%s\",\"path\":\"%s\"}",
-                Instant.now().toString(), status, safeCode, safeMsg, safeMsg, safePath
-        );
-        response.getWriter().write(json);
+        java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("timestamp", Instant.now().toString());
+        body.put("status", status);
+        body.put("errorCode", errorCode != null ? errorCode : "ERROR");
+        body.put("message", message != null ? message : "Request blocked.");
+        body.put("error", message != null ? message : "Request blocked.");
+        body.put("path", HtmlUtils.htmlEscape(path != null ? path : ""));
+        ERROR_MAPPER.writeValue(response.getWriter(), body);
     }
 
-    private String escapeJson(String raw) {
+    private String sanitizeLog(String raw) {
         if (raw == null) return "";
-        return raw.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\r", "")
-                .replace("\n", " ");
+        return raw.replaceAll("[\\r\\n\\t]", "_");
     }
 }

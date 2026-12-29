@@ -705,7 +705,10 @@
       const toast = document.createElement('div');
       const bg = type === 'success' ? 'bg-tertiary text-on-tertiary' : 'bg-primary text-on-primary';
       toast.className = `pointer-events-auto px-space-lg py-space-md rounded-xl shadow-lg font-semibold text-body-sm flex items-center gap-space-sm animate-bounce ${bg}`;
-      toast.innerHTML = `<span class="material-symbols-outlined text-[18px]">${type === 'success' ? 'check_circle' : 'info'}</span> ${message}`;
+      const toastIcon = document.createElement('span');
+      toastIcon.className = 'material-symbols-outlined text-[18px]';
+      toastIcon.textContent = type === 'success' ? 'check_circle' : 'info';
+      toast.replaceChildren(toastIcon, document.createTextNode(' ' + String(message || '')));
       container.appendChild(toast);
       setTimeout(() => {
         toast.style.opacity = '0';

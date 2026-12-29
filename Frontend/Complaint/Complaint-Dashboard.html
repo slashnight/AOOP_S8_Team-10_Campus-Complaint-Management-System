@@ -616,25 +616,52 @@
 
         const kanbanItem = document.createElement('div');
         kanbanItem.className = `p-4 bg-surface-container rounded-2xl flex flex-col gap-2 border border-surface-container-high hover:border-primary/50 transition-all cursor-pointer group ${id === currentActiveTicketId ? 'ring-2 ring-primary/80 shadow-[0_0_12px_rgba(173,198,255,0.2)]' : ''}`;
-        kanbanItem.onclick = () => openDetailModal(id);
+        kanbanItem.addEventListener('click', () => openDetailModal(id));
 
-        kanbanItem.innerHTML = `
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-label-sm font-mono font-bold text-primary">${id}</span>
-            <span class="px-2 py-0.5 ${priBadgeClass} text-label-sm rounded-full uppercase font-bold text-[10px]">${priority}</span>
-          </div>
-          <h4 class="text-body-sm font-semibold text-on-surface line-clamp-2 leading-snug group-hover:text-primary transition-colors">${title}</h4>
-          <span class="text-label-sm text-on-surface-variant flex items-center gap-1 mt-1">
-            <span class="material-symbols-outlined text-[13px] text-primary">location_on</span>
-            <span class="truncate">${loc}</span>
-          </span>
-          <div class="pt-2 mt-1 border-t border-surface-container-high/60 flex items-center justify-between">
-            <span class="text-label-sm text-on-surface-variant capitalize">${cat}</span>
-            <button class="text-label-sm text-primary hover:underline font-semibold flex items-center gap-1" onclick="event.stopPropagation(); openDetailModal('${id}')">
-              Details <span class="material-symbols-outlined text-[13px]">arrow_forward</span>
-            </button>
-          </div>
-        `;
+        const headerRow = document.createElement('div');
+        headerRow.className = 'flex items-center justify-between gap-1';
+        const idSpan = document.createElement('span');
+        idSpan.className = 'text-label-sm font-mono font-bold text-primary';
+        idSpan.textContent = id || '';
+        const priSpan = document.createElement('span');
+        priSpan.className = `px-2 py-0.5 ${priBadgeClass} text-label-sm rounded-full uppercase font-bold text-[10px]`;
+        priSpan.textContent = priority || '';
+        headerRow.append(idSpan, priSpan);
+
+        const titleEl = document.createElement('h4');
+        titleEl.className = 'text-body-sm font-semibold text-on-surface line-clamp-2 leading-snug group-hover:text-primary transition-colors';
+        titleEl.textContent = title || '';
+
+        const locRow = document.createElement('span');
+        locRow.className = 'text-label-sm text-on-surface-variant flex items-center gap-1 mt-1';
+        const locIcon = document.createElement('span');
+        locIcon.className = 'material-symbols-outlined text-[13px] text-primary';
+        locIcon.textContent = 'location_on';
+        const locSpan = document.createElement('span');
+        locSpan.className = 'truncate';
+        locSpan.textContent = loc || '';
+        locRow.append(locIcon, locSpan);
+
+        const footerRow = document.createElement('div');
+        footerRow.className = 'pt-2 mt-1 border-t border-surface-container-high/60 flex items-center justify-between';
+        const catSpan = document.createElement('span');
+        catSpan.className = 'text-label-sm text-on-surface-variant capitalize';
+        catSpan.textContent = cat || '';
+        const detailsBtn = document.createElement('button');
+        detailsBtn.className = 'text-label-sm text-primary hover:underline font-semibold flex items-center gap-1';
+        detailsBtn.type = 'button';
+        detailsBtn.append(document.createTextNode('Details '));
+        const arrowIcon = document.createElement('span');
+        arrowIcon.className = 'material-symbols-outlined text-[13px]';
+        arrowIcon.textContent = 'arrow_forward';
+        detailsBtn.appendChild(arrowIcon);
+        detailsBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openDetailModal(id);
+        });
+        footerRow.append(catSpan, detailsBtn);
+
+        kanbanItem.append(headerRow, titleEl, locRow, footerRow);
 
         if (status === 'assigned') {
           colAssigned.appendChild(kanbanItem);
@@ -736,11 +763,19 @@
 
       document.getElementById('modal-detail-reporter-name').innerText = reporter;
       document.getElementById('modal-detail-reporter-role').innerText = reporterRole;
-      document.getElementById('modal-detail-reporter-contact').innerHTML = `<span class="material-symbols-outlined text-[13px]">contact_phone</span> ${reporterContact}`;
+      const contactEl = document.getElementById('modal-detail-reporter-contact');
+      const contactIcon = document.createElement('span');
+      contactIcon.className = 'material-symbols-outlined text-[13px]';
+      contactIcon.textContent = 'contact_phone';
+      contactEl.replaceChildren(contactIcon, document.createTextNode(' ' + reporterContact));
 
       document.getElementById('modal-detail-datetime').innerText = datetime;
       document.getElementById('modal-detail-relative-time').innerText = `Submitted ${submitted}`;
-      document.getElementById('modal-detail-sla').innerHTML = `<span class="material-symbols-outlined text-[13px]">timer</span> SLA: ${sla}`;
+      const slaEl = document.getElementById('modal-detail-sla');
+      const slaIcon = document.createElement('span');
+      slaIcon.className = 'material-symbols-outlined text-[13px]';
+      slaIcon.textContent = 'timer';
+      slaEl.replaceChildren(slaIcon, document.createTextNode(' SLA: ' + sla));
 
       const locParts = location.split(',');
       document.getElementById('modal-detail-location-building').innerText = locParts[0] || location;
@@ -754,52 +789,105 @@
         toggleText.innerText = status === 'in_progress' ? 'Pause Task' : 'Start Progress';
       }
 
-      // Populate media attachments with visual previews
+      // Populate media attachments with visual previews using safe DOM nodes
       const attachBox = document.getElementById('modal-detail-attachments-container');
       const attachCountEl = document.getElementById('modal-detail-attachments-count');
+      const isSafeMediaUrl = (raw) => {
+        if (!raw || typeof raw !== 'string') return false;
+        const trimmed = raw.trim();
+        return trimmed.startsWith('/uploads/')
+          || trimmed.startsWith('https://')
+          || trimmed.startsWith('http://')
+          || trimmed.startsWith('blob:');
+      };
       try {
         const media = JSON.parse(rawAttachments || '[]');
         if (attachCountEl) attachCountEl.innerText = media.length;
         if (media.length > 0 && attachBox) {
-          attachBox.innerHTML = media.map(m => {
-            const url = m.previewUrl || '';
+          attachBox.replaceChildren();
+          media.forEach(m => {
+            const url = isSafeMediaUrl(m.previewUrl) ? m.previewUrl.trim() : '';
             const isRealVideo = m.type === 'video' && (url.startsWith('/uploads/') || url.endsWith('.mp4') || url.endsWith('.mov') || url.endsWith('.webm'));
-            return `
-            <div class="p-3 bg-surface-container-low rounded-2xl border border-surface-container-high/80 hover:border-primary/60 transition-all flex flex-col gap-2.5 group">
-              <div class="w-full h-44 rounded-xl overflow-hidden relative bg-slate-900 border border-surface-container-high flex items-center justify-center">
-                ${isRealVideo
-                  ? `<video src="${url}" controls preload="metadata" class="w-full h-full object-contain bg-black"></video>`
-                  : `<img src="${url}" alt="${m.name || 'Attachment'}" onclick="if(window.crOpenMediaLightbox) window.crOpenMediaLightbox('${url}', '${(m.label || m.name || '').replace(/'/g, '')}')" class="w-full h-full object-cover cursor-pointer group-hover:scale-105 transition-transform duration-300 opacity-95 group-hover:opacity-100" />
-                     <div class="absolute top-2 right-2 pointer-events-none">
-                       <span class="px-2 py-0.5 bg-black/70 backdrop-blur-md rounded text-[10px] text-white font-mono uppercase">${m.type || 'photo'}</span>
-                     </div>
-                     <div class="absolute bottom-2 left-2 right-2 text-left pointer-events-none">
-                       <p class="text-xs font-bold text-white truncate drop-shadow">${m.label || m.name || ''}</p>
-                     </div>`
-                }
-              </div>
-              <div class="flex items-center justify-between text-xs px-1">
-                <span class="text-on-surface-variant font-mono truncate max-w-[170px]">${m.name || 'media'}</span>
-                <span class="text-primary font-bold">${m.size || ''}</span>
-              </div>
-            </div>
-          `}).join('');
+            const cardWrap = document.createElement('div');
+            cardWrap.className = 'p-3 bg-surface-container-low rounded-2xl border border-surface-container-high/80 hover:border-primary/60 transition-all flex flex-col gap-2.5 group';
+
+            const previewBox = document.createElement('div');
+            previewBox.className = 'w-full h-44 rounded-xl overflow-hidden relative bg-slate-900 border border-surface-container-high flex items-center justify-center';
+
+            if (isRealVideo) {
+              const video = document.createElement('video');
+              video.src = url;
+              video.controls = true;
+              video.preload = 'metadata';
+              video.className = 'w-full h-full object-contain bg-black';
+              previewBox.appendChild(video);
+            } else {
+              const img = document.createElement('img');
+              img.src = url;
+              img.alt = m.name || 'Attachment';
+              img.className = 'w-full h-full object-cover cursor-pointer group-hover:scale-105 transition-transform duration-300 opacity-95 group-hover:opacity-100';
+              const labelText = m.label || m.name || '';
+              if (url) {
+                img.addEventListener('click', () => {
+                  if (window.crOpenMediaLightbox) window.crOpenMediaLightbox(url, labelText);
+                });
+              }
+              const badgeWrap = document.createElement('div');
+              badgeWrap.className = 'absolute top-2 right-2 pointer-events-none';
+              const badge = document.createElement('span');
+              badge.className = 'px-2 py-0.5 bg-black/70 backdrop-blur-md rounded text-[10px] text-white font-mono uppercase';
+              badge.textContent = m.type || 'photo';
+              badgeWrap.appendChild(badge);
+
+              const captionWrap = document.createElement('div');
+              captionWrap.className = 'absolute bottom-2 left-2 right-2 text-left pointer-events-none';
+              const caption = document.createElement('p');
+              caption.className = 'text-xs font-bold text-white truncate drop-shadow';
+              caption.textContent = labelText;
+              captionWrap.appendChild(caption);
+
+              previewBox.append(img, badgeWrap, captionWrap);
+            }
+
+            const metaRow = document.createElement('div');
+            metaRow.className = 'flex items-center justify-between text-xs px-1';
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'text-on-surface-variant font-mono truncate max-w-[170px]';
+            nameSpan.textContent = m.name || 'media';
+            const sizeSpan = document.createElement('span');
+            sizeSpan.className = 'text-primary font-bold';
+            sizeSpan.textContent = m.size || '';
+            metaRow.append(nameSpan, sizeSpan);
+
+            cardWrap.append(previewBox, metaRow);
+            attachBox.appendChild(cardWrap);
+          });
         } else if (attachBox) {
-          attachBox.innerHTML = `<div class="p-4 text-xs text-on-surface-variant italic col-span-2 text-center bg-surface-container-low rounded-xl">No media files attached with this ticket.</div>`;
+          const emptyMsg = document.createElement('div');
+          emptyMsg.className = 'p-4 text-xs text-on-surface-variant italic col-span-2 text-center bg-surface-container-low rounded-xl';
+          emptyMsg.textContent = 'No media files attached with this ticket.';
+          attachBox.replaceChildren(emptyMsg);
         }
       } catch(e) {}
 
-      // Populate steps
+      // Populate steps using safe DOM nodes
       const stepsBox = document.getElementById('modal-detail-steps-container');
       try {
         const steps = JSON.parse(rawSteps || '[]');
         if (steps && steps.length > 0 && stepsBox) {
-          stepsBox.innerHTML = steps.map((s, idx) => `
-            <div class="flex items-start gap-2.5 p-2.5 bg-surface-container-low/80 rounded-xl border border-surface-container-high/60">
-              <span class="w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center text-[11px] shrink-0 font-bold mt-0.5">${idx + 1}</span>
-              <p class="text-xs text-on-surface leading-snug">${s}</p>
-            </div>
-          `).join('');
+          stepsBox.replaceChildren();
+          steps.forEach((s, idx) => {
+            const stepRow = document.createElement('div');
+            stepRow.className = 'flex items-start gap-2.5 p-2.5 bg-surface-container-low/80 rounded-xl border border-surface-container-high/60';
+            const numBadge = document.createElement('span');
+            numBadge.className = 'w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center text-[11px] shrink-0 font-bold mt-0.5';
+            numBadge.textContent = String(idx + 1);
+            const stepText = document.createElement('p');
+            stepText.className = 'text-xs text-on-surface leading-snug';
+            stepText.textContent = String(s);
+            stepRow.append(numBadge, stepText);
+            stepsBox.appendChild(stepRow);
+          });
         }
       } catch(e) {}
 

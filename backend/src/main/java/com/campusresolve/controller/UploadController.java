@@ -1,7 +1,9 @@
 package com.campusresolve.controller;
 
+import com.campusresolve.security.JwtAuthenticationFilter.AuthenticatedUser;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -19,6 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @RestController
 @RequestMapping("/api/uploads")
@@ -29,7 +32,10 @@ public class UploadController {
             ".mp4", ".mov", ".webm", ".mkv", ".avi"
     );
 
+    private static final int MAX_TRACKED_UPLOAD_OWNERS = 10_000;
+
     private final Path uploadDir;
+    private final Map<String, Long> pendingUploadOwners = new ConcurrentHashMap<>();
 
     public UploadController(@Value("${app.uploads.dir:}") String configuredUploadDir) {
         if (configuredUploadDir != null && !configuredUploadDir.isBlank()) {
@@ -41,8 +47,39 @@ public class UploadController {
         }
     }
 
+    public Path resolveSafeFile(String filename) {
+        if (filename == null || filename.isBlank()
+                || filename.contains("..")
+                || filename.contains("/")
+                || filename.contains("\\")
+                || filename.indexOf('\0') >= 0) {
+            return null;
+        }
+        Path candidate = uploadDir.resolve(filename).normalize();
+        if (!candidate.startsWith(uploadDir)) {
+            return null;
+        }
+        return candidate;
+    }
+
+    public Long getUploaderUserId(String filename) {
+        return filename == null ? null : pendingUploadOwners.get(filename);
+    }
+
+    private void recordUploader(String storedName, Long userId) {
+        if (storedName == null || userId == null) return;
+        if (pendingUploadOwners.size() >= MAX_TRACKED_UPLOAD_OWNERS) {
+            pendingUploadOwners.clear();
+        }
+        pendingUploadOwners.put(storedName, userId);
+    }
+
     @PostMapping
-    public ResponseEntity<?> uploadMedia(@RequestParam("files") MultipartFile[] files) throws IOException {
+    public ResponseEntity<?> uploadMedia(@RequestParam("files") MultipartFile[] files,
+                                         Authentication authentication) throws IOException {
+        Long uploaderId = (authentication != null && authentication.getPrincipal() instanceof AuthenticatedUser user)
+                ? user.userId()
+                : null;
         if (files == null || files.length == 0) {
             return ResponseEntity.badRequest().body(Map.of("error", "Please select at least one image or video file."));
         }
@@ -79,6 +116,7 @@ public class UploadController {
                 return ResponseEntity.badRequest().body(Map.of("error", "Invalid upload target path."));
             }
             Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+            recordUploader(storedName, uploaderId);
 
             String contentType = file.getContentType() != null ? file.getContentType().toLowerCase(Locale.ROOT) : "";
             boolean isVideo = contentType.startsWith("video/")

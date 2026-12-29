@@ -23,7 +23,7 @@ import java.util.Base64;
 /**
  * Provides multi-layer cryptographic protection for Complaint Portal credentials:
  * 1. AES-256-GCM authenticated encryption at rest for Staff ID & Email in the database and configuration.
- * 2. RSA-2048 OAEP (SHA-256) asymmetric transport encryption so login payloads are encrypted in the browser.
+ * 2. RSA-3072 OAEP (SHA-256) asymmetric transport encryption so login payloads are encrypted in the browser.
  * 3. Constant-time byte comparison to prevent timing side-channel leaks.
  */
 @Service
@@ -45,7 +45,7 @@ public class CredentialCryptoService {
                 || masterSecret.isBlank()
                 || masterSecret.contains("CampusResolveVaultMasterKey2026#AES256GCM!Sovereign");
         this.aesKey = deriveAes256Key(masterSecret);
-        this.rsaKeyPair = generateRsa2048KeyPair();
+        this.rsaKeyPair = generateRsaKeyPair();
         AesGcmAttributeConverter.registerInstance(this);
     }
 
@@ -54,7 +54,7 @@ public class CredentialCryptoService {
     }
 
     /**
-     * Runs an in-memory cryptographic self-test for both AES-256-GCM at rest and Hybrid RSA-2048 OAEP transport.
+     * Runs an in-memory cryptographic self-test for both AES-256-GCM at rest and Hybrid RSA-3072 OAEP transport.
      * Never exposes key material.
      */
     public boolean verifyCryptographicSelfTest() {
@@ -92,13 +92,13 @@ public class CredentialCryptoService {
         }
     }
 
-    private KeyPair generateRsa2048KeyPair() {
+    private KeyPair generateRsaKeyPair() {
         try {
             KeyPairGenerator kpg = KeyPairGenerator.getInstance("RSA");
-            kpg.initialize(2048, new SecureRandom());
+            kpg.initialize(3072, new SecureRandom());
             return kpg.generateKeyPair();
         } catch (Exception e) {
-            throw new IllegalStateException("Failed to initialize RSA-2048 transport keypair", e);
+            throw new IllegalStateException("Failed to initialize RSA-3072 transport keypair", e);
         }
     }
 
@@ -151,7 +151,7 @@ public class CredentialCryptoService {
     }
 
     /**
-     * Returns SPKI Base64-encoded RSA-2048 public key for browser Web Crypto RSA-OAEP encryption.
+     * Returns SPKI Base64-encoded RSA-3072 public key for browser Web Crypto RSA-OAEP encryption.
      */
     public String getPublicKeySpkiBase64() {
         return Base64.getEncoder().encodeToString(rsaKeyPair.getPublic().getEncoded());
@@ -160,8 +160,8 @@ public class CredentialCryptoService {
     public static final String HYB_PREFIX = "HYB1:";
 
     /**
-     * Encrypts plaintext JSON with the server RSA-2048 OAEP (SHA-256) public key.
-     * Automatically upgrades payloads > 180 bytes to Hybrid RSA-2048 OAEP + AES-256-GCM (`HYB1:...`)
+     * Encrypts plaintext JSON with the server RSA-3072 OAEP (SHA-256) public key.
+     * Automatically upgrades payloads > 180 bytes to Hybrid RSA-3072 OAEP + AES-256-GCM (`HYB1:...`)
      * so arbitrary-length provisioning payloads never hit the 190-byte RSA block limit.
      */
     public String encryptRsaOaepPayload(String jsonPayload) {

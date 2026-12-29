@@ -76,7 +76,7 @@ public class AdminController {
         Map<String, Object> report = new java.util.LinkedHashMap<>();
         report.put("cryptoSelfTestPassed", cryptoSelfTestOk);
         report.put("atRestCipher", "AES-256-GCM (PBKDF2-HMAC-SHA256 65,536 rounds)");
-        report.put("transportCipher", "Hybrid RSA-2048 OAEP (SHA-256) + AES-256-GCM (HYB1)");
+        report.put("transportCipher", "Hybrid RSA-3072 OAEP (SHA-256) + AES-256-GCM (HYB1)");
         report.put("passwordHash", "BCrypt (cost 12)");
         report.put("jwtSigningKeyBits", jwtBits);
         report.put("jwtKeyStrengthOk", jwtBits >= 256);

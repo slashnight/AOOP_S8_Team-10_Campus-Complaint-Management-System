@@ -636,4 +636,129 @@ class SecurityHardeningIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Strict-Transport-Security", "max-age=31536000; includeSubDomains"));
     }
+
+    @Test
+    void uploadedMediaEnforcesOwnerBranchAndAdminAuthorization() throws Exception {
+        // 1. Register Student A (Hyderabad)
+        MvcResult regA = mockMvc.perform(post("/api/auth/register")
+                        .header("X-Forwarded-For", "198.51.100.130")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Media Owner A",
+                                  "rollNumber": "SEC-MED-501",
+                                  "branch": "Hyderabad",
+                                  "department": "CSE",
+                                  "collegeEmail": "sec.media501@college.edu",
+                                  "phoneNumber": "9777700501",
+                                  "password": "StrongPassword!501",
+                                  "confirmPassword": "StrongPassword!501",
+                                  "role": "STUDENT"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode nodeA = objectMapper.readTree(regA.getResponse().getContentAsString());
+        MvcResult mfaA = mockMvc.perform(post("/api/auth/mfa/verify")
+                        .header("X-Forwarded-For", "198.51.100.130")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "pendingToken", nodeA.get("pendingToken").asText(),
+                                "code", totpService.generateCurrentCode(nodeA.get("manualSecret").asText())
+                        ))))
+                .andExpect(status().isOk())
+                .andReturn();
+        String jwtA = objectMapper.readTree(mfaA.getResponse().getContentAsString()).get("accessToken").asText();
+
+        // 2. Register Student B (Hyderabad) — different user, must NOT read Student A's attachment
+        MvcResult regB = mockMvc.perform(post("/api/auth/register")
+                        .header("X-Forwarded-For", "198.51.100.131")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Media Other B",
+                                  "rollNumber": "SEC-MED-502",
+                                  "branch": "Hyderabad",
+                                  "department": "CSE",
+                                  "collegeEmail": "sec.media502@college.edu",
+                                  "phoneNumber": "9777700502",
+                                  "password": "StrongPassword!502",
+                                  "confirmPassword": "StrongPassword!502",
+                                  "role": "STUDENT"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode nodeB = objectMapper.readTree(regB.getResponse().getContentAsString());
+        MvcResult mfaB = mockMvc.perform(post("/api/auth/mfa/verify")
+                        .header("X-Forwarded-For", "198.51.100.131")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "pendingToken", nodeB.get("pendingToken").asText(),
+                                "code", totpService.generateCurrentCode(nodeB.get("manualSecret").asText())
+                        ))))
+                .andExpect(status().isOk())
+                .andReturn();
+        String jwtB = objectMapper.readTree(mfaB.getResponse().getContentAsString()).get("accessToken").asText();
+
+        // 3. Student A uploads evidence PNG and creates a Hyderabad ticket referencing it
+        MockMultipartFile evidence = new MockMultipartFile(
+                "files", "private_evidence.png", "image/png", new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A});
+        MvcResult uploadRes = mockMvc.perform(multipart("/api/uploads")
+                        .file(evidence)
+                        .header("Authorization", "Bearer " + jwtA))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode uploaded = objectMapper.readTree(uploadRes.getResponse().getContentAsString());
+        String previewUrl = uploaded.get(0).get("previewUrl").asText();
+        String attachmentsJson = uploadRes.getResponse().getContentAsString();
+
+        mockMvc.perform(post("/api/complaints")
+                        .header("Authorization", "Bearer " + jwtA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "title", "Confidential Lab Damage",
+                                "location", "Block A Room 101",
+                                "category", "Electrical",
+                                "priority", "HIGH",
+                                "description", "Testing authorized evidence access",
+                                "attachmentsJson", attachmentsJson
+                        ))))
+                .andExpect(status().isOk());
+
+        // 4. Student A (owner) CAN fetch their attachment
+        mockMvc.perform(get(previewUrl)
+                        .header("Authorization", "Bearer " + jwtA))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+
+        // 5. Student B (different student) is DENIED (403 Forbidden)
+        mockMvc.perform(get(previewUrl)
+                        .header("Authorization", "Bearer " + jwtB))
+                .andExpect(status().isForbidden());
+
+        // 6. Cross-branch COMPLAINT_STAFF (Vijayawada) is DENIED (403 Forbidden)
+        String vjaStaffJwt = jwtService.generateAccessToken(9991L, "vja.staff@campusresolve.local", "COMPLAINT_STAFF", "0004", "Vijayawada");
+        mockMvc.perform(get(previewUrl)
+                        .header("Authorization", "Bearer " + vjaStaffJwt))
+                .andExpect(status().isForbidden());
+
+        // 7. Same-branch COMPLAINT_STAFF (Hyderabad) IS allowed (200 OK)
+        String hydStaffJwt = jwtService.generateAccessToken(9992L, "hyd.staff@campusresolve.local", "COMPLAINT_STAFF", "0003", "Hyderabad");
+        mockMvc.perform(get(previewUrl)
+                        .header("Authorization", "Bearer " + hydStaffJwt))
+                .andExpect(status().isOk());
+
+        // 8. ADMIN IS allowed (200 OK) and security-status confirms RSA-3072 OAEP self-test passes
+        String adminJwt = jwtService.generateAccessToken(1L, "admin@campusresolve.local", "ADMIN", "ADMIN-001", "ALL");
+        mockMvc.perform(get(previewUrl)
+                        .header("Authorization", "Bearer " + adminJwt))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/admin/security-status")
+                        .header("Authorization", "Bearer " + adminJwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cryptoSelfTestPassed").value(true))
+                .andExpect(jsonPath("$.transportCipher").value("Hybrid RSA-3072 OAEP (SHA-256) + AES-256-GCM (HYB1)"));
+    }
 }
